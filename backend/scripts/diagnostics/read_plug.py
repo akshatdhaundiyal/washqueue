@@ -17,16 +17,41 @@ IP_ADDRESS = os.getenv("TUYA_DEVICE_IP")
 LOCAL_KEY = os.getenv("TUYA_LOCAL_KEY")
 VERSION = os.getenv("TUYA_VERSION", "3.3")
 
+# Fallback: retrieve registered smart plug from the local database if not in .env
 if not all([DEVICE_ID, IP_ADDRESS, LOCAL_KEY]):
-    print("[-] Error: Missing required Tuya credentials in .env (TUYA_DEVICE_ID, TUYA_DEVICE_IP, TUYA_LOCAL_KEY).")
+    import sqlite3
+    db_file = os.path.join(BASE_DIR, "washqueue.db")
+    if os.path.exists(db_file):
+        try:
+            conn = sqlite3.connect(db_file)
+            c = conn.cursor()
+            c.execute("SELECT device_id, ip_address, local_key, protocol_version, name FROM smart_plugs LIMIT 1")
+            row = c.fetchone()
+            if row:
+                DEVICE_ID = DEVICE_ID or row[0]
+                IP_ADDRESS = IP_ADDRESS or row[1]
+                LOCAL_KEY = LOCAL_KEY or row[2]
+                VERSION = os.getenv("TUYA_VERSION") or (row[3] or "3.3")
+                print(f"[*] Resolved plug '{row[4]}' from database: {DEVICE_ID} ({IP_ADDRESS})")
+            conn.close()
+        except Exception as e:
+            print(f"[!] Warning reading database: {e}")
+
+if not all([DEVICE_ID, IP_ADDRESS, LOCAL_KEY]):
+    print("[-] Error: No smart plug found in database or .env.")
+    print("[-] See docs/hardware_credentials_reference.md for plug credentials and onboarding instructions.")
     exit(1)
 
 def check_backend_running():
     """Checks if the WashQueue FastAPI backend is running locally."""
     try:
+        admin_pin = os.getenv("ADMIN_PIN", "")
+        headers = {"User-Agent": "WashQueue-CLI"}
+        if admin_pin:
+            headers["X-Admin-PIN"] = admin_pin
         req = urllib.request.Request(
             "http://127.0.0.1:8000/api/smart-plugs",
-            headers={"User-Agent": "WashQueue-CLI", "X-Admin-PIN": "1234"}
+            headers=headers
         )
         with urllib.request.urlopen(req, timeout=1.0) as resp:
             if resp.status == 200:

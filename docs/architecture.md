@@ -21,13 +21,14 @@ WashQueue uses a **Hybrid Edge-Cloud Architecture**:
    - **Dynamic Rotating QR Station (`qr_service.py`)**: Generates cryptographically signed HMAC-SHA256 registration tokens with a 60-second rotation frequency and 360-second verification window for physical laundry desk kiosks.
    - **Student Approval State Machine**: Implements an administrative gate (`status: "pending"` $\rightarrow$ `"approved"` / `"rejected"`). New registrants cannot log in or reserve machines until an admin reviews and approves the request in the Operator Console.
    - **Embedded SQLite (`washqueue.db`)**: Primary edge database (`sqlite+aiosqlite`) with hardened schema constraints, composite indexing, dynamic startup column migrations (`migrate_user_columns()`), and health tracking.
-   - **Wipro / Tuya Smart Plug Driver & Concurrency Engine**: High-speed (1-second) local socket telemetry polling over TCP port 6668 via `tinytuya`. Features a persistent socket connection pool (`BoundOutletDevice`) to eliminate socket churn, per-device `asyncio.Lock` serialization, adaptive timeout sensitivity (1.5s probe $\rightarrow$ 3.5s reconnect), a 3-miss grace buffer, safe physical NIC binding, and a 15-second collision cooldown with automatic **Tuya Cloud OpenAPI Fallback** when the plug is occupied or router client isolation is active.
+   - **Wipro / Tuya Smart Plug Driver & Concurrency Engine**: Adaptive local socket telemetry polling over TCP port 6668 (10s active wash cycles / 30s idle standby) via `tinytuya`. Features a persistent socket connection pool (`BoundOutletDevice`) to eliminate socket churn, per-device `asyncio.Lock` serialization, adaptive timeout sensitivity (1.5s probe $\rightarrow$ 3.5s reconnect), a 3-miss grace buffer, safe physical NIC binding, and progressive failure backoff (30s -> 60s -> 120s -> 240s) with automatic **Tuya Cloud OpenAPI Fallback** featuring real-time `online` registry validation and stale data protection (< 300s). Automatically synchronizes physical unplug/offline events to the machine state machine (`status: "offline"`) and broadcasts real-time updates over WebSockets to prevent false-positive booking of offline units.
    - **Dual Database Portal**: Admin-facing interactive SQL console and table explorer supporting both local SQLite and remote cloud database queries.
 
-2. **Cloud Layer (Secondary - Remote Access, Auto-Sync & Alerts)**:
-   - **Supabase Cloud DB (PostgreSQL)**: Syncs state changes for remote status inspection over 4G/5G mobile data.
-   - **Tuya Cloud API & Pulsar MQ**: Auto-discovers smart plug credentials, local keys, and streams device state changes.
-   - **Cloud Sync Engine**: Event-driven worker on the edge device that pushes state transitions to Cloud DB. Buffers pending events in an offline replay queue (`cloud_sync_queue`) if hostel internet drops.
+2. **Cloud Layer (Secondary - Remote Access, Zero-Cost Sync & Booking)**:
+   - **Frontend on Vercel CDN**: Nuxt 3 static / SPA build deployed on Vercel free tier with 0 monthly server costs.
+   - **Supabase Cloud DB (PostgreSQL Free Tier)**: Central synchronization point. Executes pessimistic row-locked atomic RPC functions (`claim_machine`, `clear_machine`) and enforces Row-Level Security (RLS) to hide smart plug credentials and IP addresses from public exposure.
+   - **Edge Sync Daemon (`edge_daemon.py`)**: Runs on local hostel hardware. Performs outbound-only HTTPS polling (`GET /bookings`) every 10 seconds to discover new claims or cleared loads, entirely bypassing hostel firewall/NAT barriers and Vercel serverless quotas.
+   - **Hardware-Gated Electricity Interlock**: Smart plug relays stay powered OFF until booked. Energizes upon booking confirmation; grants 15-minute start grace window (auto-cancels and cuts power if 0W power draw persists); preserves power during `idle_full` for electronic magnetic door lock release; cuts power when the user marks laundry collected and clears the booking.
    - **Mobile Push Notifications**: Triggers WebPush / FCM alerts on student phones when laundry finishes or when pinged.
 
 ---
@@ -186,4 +187,27 @@ graph TD
    - Removed `"Resident Hub"` toggle from admin sidebar and headers.
    - Dedicated exclusively to the 4 operational domains (**Fleet & Bookings**, **Smart Plugs & IoT**, **Database Portal**, **Users & Settings**).
    - Session termination is guarded by the **`Lock Admin Session`** control.
+
+### 7. Zero-Cost Cloud-to-Local Booking & Hardware Relay Interlock Flow
+1. **Remote Claim via Cellular Data**:
+   - Student taps "Claim Machine" on the Vercel-hosted frontend over 4G/5G mobile internet.
+   - Frontend executes PostgreSQL RPC `claim_machine(machine_id, user_id)` on Supabase with pessimistic row locking (`FOR UPDATE`).
+   - Booking record is inserted; machine status transitions to `in_use` with a 15-minute start grace period.
+2. **Outbound 10-Second Edge Polling**:
+   - The local edge appliance (`edge_daemon.py`) runs inside the hostel network behind NAT/firewalls.
+   - Queries `GET /rest/v1/bookings?cleared_at=is.null` directly against Supabase via outbound HTTPS every 10 seconds.
+   - Requires zero inbound ports, dynamic DNS, or router configuration.
+3. **Hardware Interlock (Relay ON)**:
+   - When a new claim is detected, the daemon commands the corresponding smart plug relay to switch **ON** over local LAN via `tinytuya.OutletDevice`.
+4. **15-Minute Start Grace Enforcement**:
+   - Resident walks down to the laundry room, loads clothes, and presses the start button on the washer.
+   - The daemon polls plug telemetry locally. If power draw spikes ($\ge 10\text{W}$), active wash is confirmed and grace tracking concludes.
+   - If 0W persists past the 15-minute grace expiry, the daemon marks the booking expired, turns the plug relay **OFF**, and resets the machine status to `available` in Supabase.
+5. **Door Unlock & Completion Preservation**:
+   - When the cycle finishes and power drops below 5W for 2 minutes, state transitions to `idle_full`.
+   - Power relay **remains energized** so that washing machines with electronic bimetal or magnetic door interlocks can be opened without forcing.
+6. **Clearing & Power Cut**:
+   - Resident collects clothes and taps "Clear / Picked Up" on the frontend, triggering `clear_machine` RPC.
+   - On the next 10-second polling cycle, the edge daemon detects the cleared booking and turns the plug relay **OFF**.
+
 

@@ -20,6 +20,7 @@ try:
     from app.telemetry_service import process_plug_telemetry
     from app.models import TelemetryReading, SmartPlug, Machine
     from app.routers.websocket import ws_manager
+    from app.routers.bridge import EdgeBridgeManager
 except ImportError:
     from ..database import get_db
     from ..middleware.auth import require_admin_pin
@@ -34,6 +35,7 @@ except ImportError:
     from ..telemetry_service import process_plug_telemetry
     from ..models import TelemetryReading, SmartPlug, Machine
     from ..routers.websocket import ws_manager
+    from .bridge import EdgeBridgeManager
 
 router = APIRouter(prefix="/api/smart-plugs", tags=["smart-plugs"], dependencies=[Depends(require_admin_pin)])
 
@@ -121,7 +123,26 @@ async def create_smart_plug(req: SmartPlugCreate, db: AsyncSession = Depends(get
     """Register a new smart plug (Admin only)."""
     plug = await SmartPlugRepository.create(db, **req.model_dump())
     await db.commit()
-    return SmartPlugResponse.model_validate(plug)
+    await db.refresh(plug)
+
+    # Immediately poll initial telemetry and persist reading
+    try:
+        await process_plug_telemetry(db, plug)
+        await db.commit()
+    except Exception:
+        pass
+
+    # Push updated configuration down to any active edge bridge daemons
+    try:
+        await EdgeBridgeManager.broadcast_plug_provisioning()
+    except Exception:
+        pass
+
+    latest_reading = await TelemetryRepository.get_latest_for_plug(db, plug.id)
+    resp = SmartPlugResponse.model_validate(plug)
+    if latest_reading:
+        resp.latest_telemetry = TelemetryReadingResponse.model_validate(latest_reading)
+    return resp
 
 @router.put("/{id}", response_model=SmartPlugResponse)
 async def update_smart_plug(id: UUID, req: SmartPlugUpdate, db: AsyncSession = Depends(get_db)):
@@ -130,7 +151,26 @@ async def update_smart_plug(id: UUID, req: SmartPlugUpdate, db: AsyncSession = D
     if not updated:
         raise HTTPException(status_code=404, detail="Smart plug not found")
     await db.commit()
-    return SmartPlugResponse.model_validate(updated)
+    await db.refresh(updated)
+
+    # Immediately poll telemetry with updated credentials/IP
+    try:
+        await process_plug_telemetry(db, updated)
+        await db.commit()
+    except Exception:
+        pass
+
+    # Reprovision edge bridges
+    try:
+        await EdgeBridgeManager.broadcast_plug_provisioning()
+    except Exception:
+        pass
+
+    latest_reading = await TelemetryRepository.get_latest_for_plug(db, updated.id)
+    resp = SmartPlugResponse.model_validate(updated)
+    if latest_reading:
+        resp.latest_telemetry = TelemetryReadingResponse.model_validate(latest_reading)
+    return resp
 
 @router.delete("/{id}")
 async def delete_smart_plug(id: UUID, db: AsyncSession = Depends(get_db)):
@@ -139,6 +179,13 @@ async def delete_smart_plug(id: UUID, db: AsyncSession = Depends(get_db)):
     if not deleted:
         raise HTTPException(status_code=404, detail="Smart plug not found")
     await db.commit()
+
+    # Reprovision edge bridges to remove plug
+    try:
+        await EdgeBridgeManager.broadcast_plug_provisioning()
+    except Exception:
+        pass
+
     return {"status": "success", "message": "Smart plug removed."}
 
 @router.post("/{id}/test")
@@ -184,56 +231,6 @@ async def test_smart_plug_connection(id: UUID, db: AsyncSession = Depends(get_db
             "is_online": False,
             "detail": str(e)
         }
-
-@router.post("/{id}/switch")
-async def toggle_smart_plug_switch(id: UUID, on: bool, db: AsyncSession = Depends(get_db)):
-    """
-    Remotely toggles a smart plug relay switch ON or OFF (Admin only).
-    Uses local socket connection first, and falls back to Tuya Cloud API.
-    """
-    plug = await SmartPlugRepository.get_by_id(db, id)
-    if not plug:
-        raise HTTPException(status_code=404, detail="Smart plug not found")
-
-    provider = get_provider(plug.provider)
-    success = await provider.set_switch(
-        device_id=plug.device_id,
-        local_key=plug.local_key,
-        ip_address=plug.ip_address,
-        on=on,
-        protocol_version=plug.protocol_version
-    )
-    if not success:
-        raise HTTPException(status_code=500, detail="Failed to toggle smart plug switch")
-
-    # Refresh telemetry immediately to record the new switch state
-    try:
-        telemetry = await provider.get_telemetry(
-            device_id=plug.device_id,
-            local_key=plug.local_key,
-            ip_address=plug.ip_address,
-            protocol_version=plug.protocol_version
-        )
-        if telemetry:
-            reading = TelemetryReading(
-                plug_id=plug.id,
-                voltage_v=telemetry.voltage_v,
-                current_ma=telemetry.current_ma,
-                power_w=telemetry.power_w,
-                energy_kwh=telemetry.energy_kwh,
-                switch_on=on
-            )
-            db.add(reading)
-            plug.is_online = True
-            await db.commit()
-    except Exception:
-        pass
-
-    return {
-        "status": "success",
-        "plug_id": str(id),
-        "switch_on": on
-    }
 
 @router.get("/{id}/history", response_model=TelemetryHistoryResponse)
 async def get_plug_telemetry_history(
@@ -293,7 +290,7 @@ async def get_plug_telemetry_history(
 
     return TelemetryHistoryResponse(
         plug_id=plug.id,
-        plug_name=plug.name or "Wipro Smart Plug",
+        plug_name=plug.name or "Smart Plug",
         hours=hours,
         peak_power_w=round(peak_w, 1),
         avg_power_w=round(avg_w, 1),

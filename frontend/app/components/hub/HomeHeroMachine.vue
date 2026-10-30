@@ -63,27 +63,28 @@ const emit = defineEmits(['release-machine', 'browse-machines', 'toggle-notify',
       <!-- Active Stopwatch Display (JetBrains Mono tabular numbers) -->
       <div class="my-7 sm:my-9">
         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1">
-          Active Elapsed Time
+          {{ myMachine.isOn ? 'Active Elapsed Time' : 'Reserved Slot • Start Grace Period' }}
         </span>
         <div class="flex items-baseline gap-2.5">
           <span class="text-6xl sm:text-7xl font-black tracking-tight font-mono text-slate-900 dark:text-white tabular-nums">
-            {{ myMachine.runningMinutes }}
+            {{ myMachine.isOn ? myMachine.runningMinutes : Math.max(0, 15 - (myMachine.runningMinutes || 0)) }}
           </span>
           <span class="text-xl sm:text-2xl font-bold text-slate-500 dark:text-slate-400">
-            min running
+            {{ myMachine.isOn ? 'min running' : 'min left to start' }}
           </span>
         </div>
         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2 font-normal flex items-center justify-between flex-wrap gap-2">
           <span>Started at <strong class="font-medium text-slate-700 dark:text-slate-200">{{ myMachine.startedAt }}</strong></span>
-          <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">~{{ myMachine.remainingMinutes || 30 }}m estimated remaining</span>
+          <span v-if="myMachine.isOn" class="font-mono font-bold text-emerald-600 dark:text-emerald-400">~{{ myMachine.remainingMinutes || 30 }}m estimated remaining</span>
+          <span v-else class="font-mono font-bold text-amber-500 dark:text-amber-400">Relay powered ON • Load clothes</span>
         </p>
       </div>
 
       <!-- Status Capsule & Completion Notification Alert -->
       <div class="pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="inline-flex items-center gap-2 bg-slate-900 dark:bg-slate-800 text-white px-4 py-2 rounded-full text-xs font-bold self-start sm:self-auto shadow-xs">
-          <Power class="w-3.5 h-3.5 text-emerald-400" />
-          <span>{{ myMachine.isOn ? 'Motor Active' : 'Cycle Completed' }}</span>
+          <Power class="w-3.5 h-3.5" :class="myMachine.isOn ? 'text-emerald-400' : 'text-amber-400'" />
+          <span>{{ myMachine.isCompleted ? 'Cycle Completed • Uncollected' : (myMachine.isOn ? 'Motor Active' : 'Plug ON • Press Start on Washer') }}</span>
         </div>
 
         <button

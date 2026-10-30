@@ -1,17 +1,22 @@
+import os
+from pathlib import Path
 from pydantic_settings import BaseSettings
 from pydantic import Field
 from dotenv import load_dotenv
 
+_BACKEND_DIR = Path(__file__).resolve().parent.parent
+_DEFAULT_DB_PATH = (_BACKEND_DIR / "washqueue.db").as_posix()
+
+load_dotenv(_BACKEND_DIR / ".env")
 load_dotenv()
 
 class Settings(BaseSettings):
-    # Default to local postgresql if not specified
     database_url: str = Field(
-        default="sqlite+aiosqlite:///./washqueue.db",
+        default=f"sqlite+aiosqlite:///{_DEFAULT_DB_PATH}",
         alias="DATABASE_URL"
     )
-    admin_pin: str = Field(
-        default="1234",
+    admin_pin: str | None = Field(
+        default=None,
         alias="ADMIN_PIN"
     )
     telemetry_poll_interval: int = Field(
@@ -28,8 +33,24 @@ class Settings(BaseSettings):
         alias="TUYA_CLOUD_TIME_OFFSET_SECONDS"
     )
     timezone: str = Field(
-        default="Asia/Kolkata",
+        default="UTC",
         alias="TIMEZONE"
+    )
+    require_qr_onboarding: bool = Field(
+        default=False,
+        alias="REQUIRE_QR_ONBOARDING"
+    )
+    edge_bridge_token: str | None = Field(
+        default=None,
+        alias="EDGE_BRIDGE_TOKEN"
+    )
+    default_hostel_id: str | None = Field(
+        default=None,
+        alias="DEFAULT_HOSTEL_ID"
+    )
+    default_booking_duration_minutes: int = Field(
+        default=45,
+        alias="DEFAULT_BOOKING_DURATION_MINUTES"
     )
 
 
@@ -41,6 +62,8 @@ class Settings(BaseSettings):
     @property
     def async_database_url(self) -> str:
         url = self.database_url
+        if url in ("sqlite+aiosqlite:///./washqueue.db", "sqlite+aiosqlite:///washqueue.db"):
+            url = f"sqlite+aiosqlite:///{_DEFAULT_DB_PATH}"
         # Supabase and other providers use postgres:// or postgresql://.
         # SQLAlchemy asyncpg driver requires postgresql+asyncpg://
         if url.startswith("postgres://"):

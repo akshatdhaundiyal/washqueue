@@ -1,5 +1,17 @@
 <script setup>
+import { ref, computed, onMounted } from 'vue'
+
 const { formatTime } = useAppTimezone()
+const { availableHostels, fetchAvailableHostels } = useHostelBranding()
+
+const config = useRuntimeConfig()
+const apiBase = config.public?.apiBaseUrl || 'http://localhost:8000'
+
+onMounted(() => {
+  fetchAvailableHostels(apiBase)
+})
+
+const selectedHostelFilter = ref('all')
 
 const props = defineProps({
   machines: {
@@ -10,6 +22,11 @@ const props = defineProps({
     type: Boolean,
     default: false
   }
+})
+
+const filteredMachines = computed(() => {
+  if (!selectedHostelFilter.value || selectedHostelFilter.value === 'all') return props.machines
+  return props.machines.filter(m => m.hostel_id === selectedHostelFilter.value)
 })
 
 const emit = defineEmits(['check-overdue', 'force-clear', 'add-machine', 'delete-machine'])
@@ -28,6 +45,18 @@ const emit = defineEmits(['check-overdue', 'force-clear', 'add-machine', 'delete
       </div>
 
       <div class="flex items-center gap-2">
+        <!-- Hostel Filter Dropdown -->
+        <select
+          v-model="selectedHostelFilter"
+          class="px-3 py-2 rounded-xl text-xs font-mono font-bold border transition cursor-pointer"
+          :class="darkMode ? 'bg-[#121824] border-white/10 text-slate-200' : 'bg-white border-slate-200 text-slate-700'"
+        >
+          <option value="all">All Hostels</option>
+          <option v-for="h in availableHostels" :key="h.id" :value="h.id">
+            {{ h.name }}
+          </option>
+        </select>
+
         <button 
           @click="emit('add-machine')"
           class="px-4 py-2 bg-emerald-500/15 border border-emerald-500/40 text-emerald-500 hover:bg-emerald-500/25 font-mono font-bold text-xs rounded-xl transition flex items-center gap-1.5 active:scale-95 shadow-sm"
@@ -48,25 +77,27 @@ const emit = defineEmits(['check-overdue', 'force-clear', 'add-machine', 'delete
 
     <!-- Empty State -->
     <div 
-      v-if="machines.length === 0"
+      v-if="filteredMachines.length === 0"
       class="text-center py-16 px-4 rounded-3xl border"
       :class="darkMode ? 'bg-[#121824] border-white/5 text-slate-400' : 'bg-white border-slate-200 text-slate-500'"
     >
       <div class="text-4xl mb-3">🧺</div>
       <h3 class="font-mono font-bold text-sm mb-1" :class="darkMode ? 'text-white' : 'text-slate-900'">NO_MACHINES_CONFIGURED</h3>
-      <p class="font-mono text-xs max-w-sm mx-auto mb-4">No washing machines or dryers are currently active in your fleet.</p>
+      <p class="font-mono text-xs max-w-sm mx-auto mb-4">
+        {{ selectedHostelFilter === 'all' ? 'No washing machines or dryers are currently active in your fleet.' : `No machines found for hostel "${selectedHostelFilter}".` }}
+      </p>
       <button 
         @click="emit('add-machine')"
         class="px-4 py-2 bg-emerald-500 text-slate-900 font-mono font-bold text-xs rounded-xl transition hover:bg-emerald-400 active:scale-95"
       >
-        ＋ Add Your First Machine
+        ＋ Add Machine
       </button>
     </div>
 
     <!-- Machines Grid -->
     <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
       <div 
-        v-for="machine in machines" 
+        v-for="machine in filteredMachines" 
         :key="machine.id"
         class="rounded-3xl p-5 border flex flex-col justify-between transition-all"
         :class="darkMode ? 'bg-[#121824] border-white/10 shadow-lg' : 'bg-white border-slate-200 shadow-xs'"
@@ -85,16 +116,25 @@ const emit = defineEmits(['check-overdue', 'force-clear', 'add-machine', 'delete
                 🗑
               </button>
             </div>
-            <span 
-              class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase border"
-              :class="{
-                'bg-emerald-500/20 text-emerald-500 border-emerald-500/30': machine.status === 'available',
-                'bg-rose-500/20 text-rose-400 border-rose-500/30': machine.status === 'in_use',
-                'bg-amber-500/20 text-amber-300 border-amber-500/30': machine.status === 'idle_full'
-              }"
-            >
-              {{ machine.status }}
-            </span>
+            <div class="flex items-center gap-1.5">
+              <span 
+                v-if="machine.hostel_id"
+                class="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase bg-sky-500/15 text-sky-400 border border-sky-500/30"
+              >
+                {{ machine.hostel_id }}
+              </span>
+              <span 
+                class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase border"
+                :class="{
+                  'bg-emerald-500/20 text-emerald-500 border-emerald-500/30': machine.status === 'available',
+                  'bg-rose-500/20 text-rose-400 border-rose-500/30': machine.status === 'in_use',
+                  'bg-amber-500/20 text-amber-300 border-amber-500/30': machine.status === 'idle_full',
+                  'bg-slate-500/20 text-slate-400 border-slate-500/30': machine.status === 'offline'
+                }"
+              >
+                {{ machine.status }}
+              </span>
+            </div>
           </div>
 
           <!-- Active Student Booking Details (Unmasked for Hostel Admin) -->

@@ -60,4 +60,4 @@ To prevent accidental data loss from the browser console, the query runner enfor
 
 1. **Permitted Statements**: Only queries starting with `SELECT`, `WITH`, `PRAGMA`, or `EXPLAIN` are executed.
 2. **Blocked Statements**: Any destructive SQL statements (`DROP`, `DELETE`, `UPDATE`, `INSERT`, `ALTER`, `TRUNCATE`, `CREATE`, `GRANT`, `REVOKE`) are rejected immediately with an HTTP 400 error.
-3. **PIN Authentication**: Access requires the `X-Admin-PIN` header (`ADMIN_PIN` configured in `.env`).
+3. **PIN Authentication**: Access requires the `X-Admin-PIN` header, verified securely against the PBKDF2 salted hash in `system_settings` (or optional `ADMIN_PIN` environment override).

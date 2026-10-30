@@ -107,18 +107,24 @@ export const useAppTimezone = () => {
         }
       }) as EventListener)
 
-      // If no local preference was saved, query server settings endpoint
+      // If no local preference was saved, query server branding/settings endpoint
       if (!savedTz) {
-        fetch('/api/system/settings')
-          .then(res => res.json())
-          .then(data => {
-            if (data?.timezone && isValidTimezone(data.timezone)) {
-              selectedTimezone.value = data.timezone
-            }
-          })
-          .catch(() => {
-            // Keep default Asia/Kolkata
-          })
+        try {
+          const config = useRuntimeConfig()
+          const apiBase = config.public?.apiBaseUrl || 'http://localhost:8000'
+          fetch(`${apiBase}/api/auth/branding`)
+            .then(res => res.json())
+            .then(data => {
+              if (data?.timezone && isValidTimezone(data.timezone)) {
+                selectedTimezone.value = data.timezone
+              }
+            })
+            .catch(() => {
+              // Keep default Asia/Kolkata
+            })
+        } catch (e) {
+          // Runtime config unavailable
+        }
       }
     } catch (e) {
       // Storage unavailable, fallback to default

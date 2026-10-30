@@ -21,13 +21,50 @@ try:
 except ImportError:
     from .database import Base
 
+class Institution(Base):
+    __tablename__ = "institutions"
+
+    id = Column(String, primary_key=True)
+    name = Column(String, nullable=False, unique=True)
+    short_name = Column(String, nullable=True)
+    created_at = Column(UTCDateTime, nullable=False, server_default=func.now())
+
+    colleges = relationship("College", back_populates="institution", cascade="all, delete-orphan")
+
+class College(Base):
+    __tablename__ = "colleges"
+
+    id = Column(String, primary_key=True)
+    institution_id = Column(String, ForeignKey("institutions.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String, nullable=False)
+    created_at = Column(UTCDateTime, nullable=False, server_default=func.now())
+
+    institution = relationship("Institution", back_populates="colleges")
+    hostels = relationship("Hostel", back_populates="college")
+
+class Hostel(Base):
+    __tablename__ = "hostels"
+
+    id = Column(String, primary_key=True)
+    name = Column(String, nullable=False, unique=True)
+    code = Column(String, nullable=False)
+    description = Column(String, nullable=True)
+    college_id = Column(String, ForeignKey("colleges.id", ondelete="SET NULL"), nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(UTCDateTime, nullable=False, server_default=func.now())
+
+    college = relationship("College", back_populates="hostels")
+    machines = relationship("Machine", back_populates="hostel")
+
 class Machine(Base):
     __tablename__ = "machines"
 
     id = Column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name = Column(String, nullable=False, unique=True)
     status = Column(String, nullable=False, default="available")
+    hostel_id = Column(String, ForeignKey("hostels.id", ondelete="SET NULL"), nullable=True)
 
+    hostel = relationship("Hostel", back_populates="machines")
     bookings = relationship("Booking", back_populates="machine", cascade="all, delete-orphan")
     queue_entries = relationship("Queue", back_populates="machine", cascade="all, delete-orphan")
     smart_plug = relationship("SmartPlug", back_populates="machine", uselist=False)
@@ -103,6 +140,23 @@ class TelemetryReading(Base):
 
     smart_plug = relationship("SmartPlug", back_populates="telemetry_readings")
 
+class HourlyTelemetryAggregate(Base):
+    __tablename__ = "hourly_telemetry_aggregates"
+    __table_args__ = (
+        Index("ix_hourly_aggregate_plug_hour", "plug_id", "hour_start"),
+    )
+
+    id = Column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    plug_id = Column(Uuid(as_uuid=True), ForeignKey("smart_plugs.id", ondelete="CASCADE"), nullable=False)
+    hour_start = Column(UTCDateTime, nullable=False)
+    peak_power_w = Column(Float, nullable=False, default=0.0)
+    avg_power_w = Column(Float, nullable=False, default=0.0)
+    total_energy_kwh = Column(Float, nullable=False, default=0.0)
+    samples_count = Column(Integer, nullable=False, default=0)
+    created_at = Column(UTCDateTime, nullable=False, server_default=func.now())
+
+    smart_plug = relationship("SmartPlug")
+
 class User(Base):
     __tablename__ = "users"
 
@@ -120,5 +174,12 @@ class User(Base):
     college = Column(String, nullable=True)
     hostel = Column(String, nullable=True)
     created_at = Column(UTCDateTime, nullable=False, server_default=func.now())
+
+class SystemSetting(Base):
+    __tablename__ = "system_settings"
+
+    key = Column(String, primary_key=True)
+    value = Column(String, nullable=False)
+    updated_at = Column(UTCDateTime, nullable=False, server_default=func.now(), onupdate=func.now())
 
 

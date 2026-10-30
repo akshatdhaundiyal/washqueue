@@ -3,15 +3,96 @@ from uuid import UUID
 from datetime import datetime
 from typing import Optional, List, Dict, Any
 
+class InstitutionBase(BaseModel):
+    name: str
+    short_name: Optional[str] = None
+
+class InstitutionCreate(InstitutionBase):
+    id: Optional[str] = None
+
+class InstitutionResponse(InstitutionBase):
+    id: str
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+class CollegeBase(BaseModel):
+    name: str
+    institution_id: str
+
+class CollegeCreate(CollegeBase):
+    id: Optional[str] = None
+
+class CollegeResponse(CollegeBase):
+    id: str
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+class CampusHostelItem(BaseModel):
+    id: str
+    name: str
+    code: str
+
+class CampusCollegeItem(BaseModel):
+    id: str
+    name: str
+    hostels: List[CampusHostelItem] = []
+
+class CampusInstitutionItem(BaseModel):
+    id: str
+    name: str
+    short_name: Optional[str] = None
+    colleges: List[CampusCollegeItem] = []
+
+class CampusDirectoryResponse(BaseModel):
+    institutions: List[CampusInstitutionItem] = []
+
+class SetupStatusResponse(BaseModel):
+    setup_required: bool
+    has_admin_pin: bool
+    has_hostels: bool
+    has_institution: bool
+
+class FirstRunSetupRequest(BaseModel):
+    admin_pin: str
+    institution_name: str
+    institution_short: Optional[str] = None
+    hostel_name: str
+    hostel_code: str
+    timezone: Optional[str] = "Asia/Kolkata"
+
+class HostelBase(BaseModel):
+    name: str
+    code: str
+    description: Optional[str] = None
+    college_id: Optional[str] = None
+    is_active: bool = True
+
+class HostelCreate(HostelBase):
+    id: Optional[str] = None
+
+class HostelUpdate(BaseModel):
+    name: Optional[str] = None
+    code: Optional[str] = None
+    description: Optional[str] = None
+    college_id: Optional[str] = None
+    is_active: Optional[bool] = None
+
+class HostelResponse(HostelBase):
+    id: str
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
 class MachineBase(BaseModel):
     name: str
-    status: str
+    status: str = "available"
+    hostel_id: Optional[str] = None
 
 class MachineCreate(MachineBase):
     pass
 
 class MachineResponse(MachineBase):
     id: UUID
+    hostel_name: Optional[str] = None
     model_config = ConfigDict(from_attributes=True)
 
 class BookingBase(BaseModel):
@@ -54,16 +135,19 @@ class StudentRegisterRequest(BaseModel):
     name: str
     room_number: str
     password: str
-    registration_token: str
+    hostel_id: Optional[str] = None
+    hostel: Optional[str] = None
+    registration_token: Optional[str] = None
     phone: Optional[str] = None
     email: Optional[str] = None
     university: Optional[str] = None
     college: Optional[str] = None
-    hostel: Optional[str] = None
 
 class StudentLoginRequest(BaseModel):
     room_number: str
     password: str
+    hostel_id: Optional[str] = None
+    hostel: Optional[str] = None
     name: Optional[str] = None
 
 class CalibrationUpdateRequest(BaseModel):
@@ -175,10 +259,14 @@ class MachineDetailResponse(BaseModel):
     id: UUID
     name: str
     status: str
+    hostel_id: Optional[str] = None
+    hostel_name: Optional[str] = None
     active_booking: Optional[BookingResponse] = None
     queue: List[QueueResponse] = []
     latest_power_w: Optional[float] = None
     is_plug_online: Optional[bool] = None
+    edge_connected: Optional[bool] = True
+    last_synced_at: Optional[datetime] = None
     model_config = ConfigDict(from_attributes=True)
 
 # Admin Detailed Machine Response (Exposes User Identity + Room Number + Telemetry)
@@ -196,19 +284,53 @@ class AdminMachineDetailResponse(BaseModel):
     id: UUID
     name: str
     status: str
+    hostel_id: Optional[str] = None
+    hostel_name: Optional[str] = None
     active_booking: Optional[AdminBookingResponse] = None
     queue: List[AdminQueueResponse] = []
     smart_plug: Optional[SmartPlugResponse] = None
     latest_telemetry: Optional[TelemetryReadingResponse] = None
+    edge_connected: Optional[bool] = True
+    last_synced_at: Optional[datetime] = None
     model_config = ConfigDict(from_attributes=True)
 
 class SystemSettingsResponse(BaseModel):
     timezone: str
     default_timezone: str = "Asia/Kolkata"
     server_time_utc: datetime
+    require_qr_onboarding: bool = False
+    edge_bridge_token: Optional[str] = None
+    default_hostel_id: Optional[str] = None
+    active_hostels_count: int = 0
+    connected_edges: List[Dict[str, Any]] = []
+    institution_name: Optional[str] = None
+    institution_logo: Optional[str] = None
+    hostel_logo: Optional[str] = None
 
 class SystemSettingsUpdateRequest(BaseModel):
-    timezone: str
+    timezone: Optional[str] = None
+    require_qr_onboarding: Optional[bool] = None
+    default_hostel_id: Optional[str] = None
+    institution_name: Optional[str] = None
+    institution_logo: Optional[str] = None
+    hostel_logo: Optional[str] = None
+
+class EdgeSnapshotItem(BaseModel):
+    machine_id: str
+    machine_name: str
+    status: str
+    power_w: Optional[float] = None
+    voltage_v: Optional[float] = None
+    current_ma: Optional[float] = None
+    energy_kwh: Optional[float] = None
+    is_online: bool = True
+    switch_on: Optional[bool] = True
+    recorded_at: Optional[datetime] = None
+
+class EdgeSnapshotPayload(BaseModel):
+    hostel_id: str
+    timestamp: datetime
+    machines: List[EdgeSnapshotItem] = []
 
 class OnboardingQrResponse(BaseModel):
     token: str

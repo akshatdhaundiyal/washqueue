@@ -39,11 +39,11 @@ from app.database import async_session
 from app.models import SmartPlug, Machine, TelemetryReading
 from sqlalchemy import select
 
-# Default plug credentials detected for device d7fa4d27a2883bb4feqvhl
-DEFAULT_DEVICE_ID = "d7fa4d27a2883bb4feqvhl"
-DEFAULT_IP = "192.168.1.15"
-DEFAULT_KEY = "X@iLAIv|R(t(/(su"
-DEFAULT_VERSION = "3.3"
+# Plug credentials dynamically loaded from environment or database
+DEFAULT_DEVICE_ID = os.getenv("SMART_PLUG_DEVICE_ID", "")
+DEFAULT_IP = os.getenv("SMART_PLUG_IP", "")
+DEFAULT_KEY = os.getenv("SMART_PLUG_LOCAL_KEY", "")
+DEFAULT_VERSION = os.getenv("SMART_PLUG_VERSION", "3.3")
 
 
 async def ensure_plug_registered(device_id: str, ip: str, key: str, machine_name: Optional[str] = "Washer 1") -> SmartPlug:
@@ -218,6 +218,20 @@ async def main_async():
     parser.add_argument("--csv", default=None, help="Custom CSV output file path")
     parser.add_argument("--no-db", action="store_true", help="Skip writing to washqueue.db")
     args = parser.parse_args()
+
+    # If credentials not provided on CLI/ENV, attempt resolving from database
+    if not args.device_id or not args.key or not args.ip:
+        async with async_session() as db:
+            first_plug = (await db.execute(select(SmartPlug))).scalars().first()
+            if first_plug:
+                if not args.device_id: args.device_id = first_plug.device_id
+                if not args.key: args.key = first_plug.local_key
+                if not args.ip: args.ip = first_plug.ip_address
+                if not args.version: args.version = first_plug.protocol_version or "3.3"
+                if first_plug.machine_id:
+                    m = (await db.execute(select(Machine).where(Machine.id == first_plug.machine_id))).scalar_one_or_none()
+                    if m and args.machine == "Washer 1":
+                        args.machine = m.name
 
     # Determine CSV output path
     log_dir = os.path.join(BASE_DIR, "telemetry_logs")

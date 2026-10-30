@@ -36,11 +36,12 @@ const props = defineProps({
         darkMode ? 'bg-[#151921] border-slate-800' : 'bg-white border-slate-200/80 shadow-xs'
       ]"
     >
-      <img
-        src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&h=160&fit=crop&crop=faces"
-        class="w-24 h-24 rounded-full mx-auto object-cover ring-4 ring-slate-100 dark:ring-slate-700 mb-3"
-        alt="Avatar"
-      />
+      <div
+        class="w-20 h-20 rounded-full mx-auto flex items-center justify-center font-bold text-xl uppercase ring-4 ring-slate-100 dark:ring-slate-700/80 mb-3"
+        :class="darkMode ? 'bg-sky-950 text-sky-400' : 'bg-sky-100 text-sky-700'"
+      >
+        {{ (studentUser?.name || 'R').slice(0, 2) }}
+      </div>
       <h3 class="font-black text-2xl text-slate-900 dark:text-white">
         {{ studentUser?.name || 'Resident' }}
       </h3>
@@ -77,7 +78,7 @@ const props = defineProps({
         1. Please unload your clothes within 15 minutes of motor power shutdown (0W draw).
       </p>
       <p class="leading-relaxed font-normal">
-        2. If uncollected over 30 minutes, other residents may carefully place laundry into the clean plastic baskets on Shelf #2.
+        2. If uncollected after cycle completion, other residents may place laundry into the designated clean baskets.
       </p>
       <p class="leading-relaxed font-normal">
         3. Use the inline "Buzz to Empty" button on the Appliances screen before touching unattended clothes.

@@ -1,0 +1,149 @@
+import pytest
+import pytest_asyncio
+from httpx import AsyncClient, ASGITransport
+import uuid
+
+from app.main import app
+from app.database import engine, Base, async_session, init_db_schema
+from app.models import Hostel, Machine, User, SystemSetting
+from app.config import settings
+
+@pytest_asyncio.fixture(autouse=True)
+async def init_db():
+    await init_db_schema()
+
+    async with async_session() as db:
+        from app.security import set_admin_pin
+        await set_admin_pin("1234", db)
+
+        # Ensure default hostels exist
+        from sqlalchemy import select
+        h_res = await db.execute(select(Hostel))
+        if not h_res.scalars().first():
+            db.add_all([
+                Hostel(id="block-b", name="Block B • Aryabhatta Hall", code="BLOCK-B"),
+                Hostel(id="block-a", name="Block A • Ramanujan Hall", code="BLOCK-A")
+            ])
+            await db.commit()
+
+    yield
+
+@pytest.mark.asyncio
+async def test_get_hostels():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.get("/api/auth/hostels")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data) >= 2
+        hostel_ids = [h["id"] for h in data]
+        assert "block-b" in hostel_ids
+        assert "block-a" in hostel_ids
+
+@pytest.mark.asyncio
+async def test_registration_policy_default():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.get("/api/auth/registration-policy")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert "require_qr_onboarding" in data
+        assert data["require_qr_onboarding"] is False
+
+@pytest.mark.asyncio
+async def test_open_registration_and_cross_hostel_collision():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        # Register resident in Room 301 at Block B
+        res_b = await client.post("/api/auth/register", json={
+            "name": "Rohan Sharma",
+            "room_number": "301",
+            "password": "mypassword123",
+            "hostel_id": "block-b"
+        })
+        assert res_b.status_code == 200
+        user_b = res_b.json()
+        assert user_b["status"] == "approved"
+        assert "Aryabhatta" in user_b["hostel"]
+
+        # Register resident in Room 301 at Block A (same room number, different hostel)
+        res_a = await client.post("/api/auth/register", json={
+            "name": "Vikram Singh",
+            "room_number": "301",
+            "password": "anotherpassword",
+            "hostel_id": "block-a"
+        })
+        assert res_a.status_code == 200
+        user_a = res_a.json()
+        assert user_a["status"] == "approved"
+        assert "Ramanujan" in user_a["hostel"]
+
+        # Login to Block B with Room 301
+        login_b = await client.post("/api/auth/login", json={
+            "room_number": "301",
+            "password": "mypassword123",
+            "hostel_id": "block-b"
+        })
+        assert login_b.status_code == 200
+        assert login_b.json()["name"] == "Rohan Sharma"
+
+        # Login to Block A with Room 301
+        login_a = await client.post("/api/auth/login", json={
+            "room_number": "301",
+            "password": "anotherpassword",
+            "hostel_id": "block-a"
+        })
+        assert login_a.status_code == 200
+        assert login_a.json()["name"] == "Vikram Singh"
+
+@pytest.mark.asyncio
+async def test_machines_hostel_scoped():
+    transport = ASGITransport(app=app)
+    machine_name = f"Block A Washer {uuid.uuid4().hex[:6]}"
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        # Create a machine in Block A
+        create_res = await client.post("/api/machines", json={
+            "name": machine_name,
+            "status": "available",
+            "hostel_id": "block-a"
+        })
+        assert create_res.status_code == 201
+
+        # Query machines for Block A
+        res_a = await client.get("/api/machines?hostel_id=block-a")
+        assert res_a.status_code == 200
+        machines_a = res_a.json()
+        names_a = [m["name"] for m in machines_a]
+        assert machine_name in names_a
+
+@pytest.mark.asyncio
+async def test_admin_qr_toggle():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        # Turn QR onboarding ON
+        set_res = await client.post(
+            "/api/admin/settings",
+            headers={"X-Admin-PIN": "1234"},
+            json={"require_qr_onboarding": True}
+        )
+        assert set_res.status_code == 200
+        assert set_res.json()["require_qr_onboarding"] is True
+
+        # Try to register without QR token -> Should fail
+        fail_res = await client.post("/api/auth/register", json={
+            "name": "New Guy",
+            "room_number": "999",
+            "password": "password",
+            "hostel_id": "block-b"
+        })
+        assert fail_res.status_code == 400
+        assert "QR" in fail_res.json()["detail"]
+
+        # Turn QR onboarding back OFF
+        unset_res = await client.post(
+            "/api/admin/settings",
+            headers={"X-Admin-PIN": "1234"},
+            json={"require_qr_onboarding": False}
+        )
+        assert unset_res.status_code == 200
+        assert unset_res.json()["require_qr_onboarding"] is False

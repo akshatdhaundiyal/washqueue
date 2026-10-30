@@ -15,6 +15,9 @@
 *.crt
 *.pfx
 *.p12
+docs/hardware_credentials_reference.md
+*hardware_credentials_reference*.md
+!docs/hardware_credentials_reference.example.md
 
 # ------------------------------------------------------------------------------
 # Tuya & TinyTuya Device Configuration Dumps & Wizard Artifacts
@@ -83,9 +86,13 @@ htmlcov/
 *.db-journal
 *.db-wal
 *.db-shm
+*.db.bak
+*.db.corrupt*
 *.sql.bak
 washqueue.db
 backend/washqueue.db
+backend/telemetry_logs/
+*.csv
 
 # ------------------------------------------------------------------------------
 # Nuxt 4, Vite, TypeScript & Node Build Outputs

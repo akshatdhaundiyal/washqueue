@@ -40,15 +40,3 @@ END;
 ALTER PUBLICATION supabase_realtime ADD TABLE machines;
 ALTER PUBLICATION supabase_realtime ADD TABLE bookings;
 ALTER PUBLICATION supabase_realtime ADD TABLE queue;
-
--- 3. Seed initial laundry machines
-INSERT INTO machines (name, status) VALUES
-('Washer 1', 'available'),
-('Washer 2', 'available'),
-('Washer 3', 'available'),
-('Washer 4', 'available'),
-('Dryer 1', 'available'),
-('Dryer 2', 'available'),
-('Dryer 3', 'available'),
-('Dryer 4', 'available')
-ON CONFLICT (name) DO NOTHING;

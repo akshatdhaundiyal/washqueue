@@ -19,7 +19,7 @@ const props = defineProps({
   },
   hostelId: {
     type: String,
-    default: 'block-b'
+    default: ''
   },
   darkMode: {
     type: Boolean,

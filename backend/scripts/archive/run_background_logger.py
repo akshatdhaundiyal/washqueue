@@ -36,10 +36,10 @@ logging.basicConfig(
 )
 logger = logging.getLogger("washqueue-bg-logger")
 
-DEFAULT_DEVICE_ID = "d7fa4d27a2883bb4feqvhl"
-DEFAULT_IP = "192.168.1.15"
-DEFAULT_KEY = "X@iLAIv|R(t(/(su"
-DEFAULT_VERSION = "3.3"
+DEFAULT_DEVICE_ID = os.getenv("SMART_PLUG_DEVICE_ID", "")
+DEFAULT_IP = os.getenv("SMART_PLUG_IP", "")
+DEFAULT_KEY = os.getenv("SMART_PLUG_LOCAL_KEY", "")
+DEFAULT_VERSION = os.getenv("SMART_PLUG_VERSION", "3.3")
 
 async def background_logger_loop(device_id: str, ip: str, key: str, version: str, interval: float):
     logger.info(f"Starting continuous telemetry logger for plug {device_id} ({ip}) every {interval}s...")

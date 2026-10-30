@@ -25,6 +25,7 @@ logger = logging.getLogger("washqueue-tuya-local")
 _device_pool: Dict[str, Any] = {}          # device_id -> BoundOutletDevice
 _device_locks: Dict[str, asyncio.Lock] = {} # device_id -> asyncio.Lock
 _collision_cooldown: Dict[str, float] = {}  # device_id -> timestamp (cooldown expiration)
+_failure_counts: Dict[str, int] = {}       # device_id -> consecutive failure count
 
 def get_device_lock(device_id: str) -> asyncio.Lock:
     """Returns or creates an asyncio.Lock for the specific physical device ID."""
@@ -187,11 +188,33 @@ class TuyaLocalProvider(SmartPlugProvider):
                 return None
 
             cloud = tinytuya.Cloud(apiRegion=api_region, apiKey=api_id, apiSecret=api_secret)
-            res = cloud.getstatus(device_id)
-            if not isinstance(res, dict) or not res.get("success") or "result" not in res:
+            dev_info = cloud._tuyaplatform(f"devices/{device_id}", ver="v1.0")
+            if not isinstance(dev_info, dict) or not dev_info.get("success") or "result" not in dev_info:
                 return None
 
-            result_list = res.get("result", [])
+            result = dev_info.get("result", {})
+            if not result.get("online", False):
+                logger.info(f"Tuya Cloud reports device {device_id} is offline (unplugged/disconnected).")
+                return None
+
+            update_time = result.get("update_time")
+            adjusted_dt = None
+            if update_time:
+                try:
+                    adjusted_dt = datetime.datetime.fromtimestamp(float(update_time), tz=datetime.timezone.utc)
+                    age_seconds = (datetime.datetime.now(datetime.timezone.utc) - adjusted_dt).total_seconds()
+                    if age_seconds > 300:
+                        logger.info(f"Tuya Cloud data for device {device_id} is stale ({age_seconds:.0f}s old). Device silent.")
+                        return None
+                except Exception:
+                    pass
+
+            result_list = result.get("status", [])
+            if not result_list:
+                status_res = cloud.getstatus(device_id)
+                if isinstance(status_res, dict) and status_res.get("success"):
+                    result_list = status_res.get("result", [])
+
             dps: Dict[str, Any] = {item.get("code"): item.get("value") for item in result_list if "code" in item}
 
             switch_on = bool(dps.get("switch_1", False)) if "switch_1" in dps else None
@@ -207,9 +230,8 @@ class TuyaLocalProvider(SmartPlugProvider):
             energy_raw = dps.get("add_ele")
             energy_kwh = float(energy_raw) / 1000.0 if energy_raw is not None else None
 
-            cloud_t = res.get("t")
-            adjusted_dt = None
-            if cloud_t:
+            cloud_t = dev_info.get("t")
+            if not adjusted_dt and cloud_t:
                 try:
                     offset_sec = float(os.getenv("TUYA_CLOUD_TIME_OFFSET_SECONDS", "0.0") or 0.0)
                     adjusted_dt = datetime.datetime.fromtimestamp((float(cloud_t) / 1000.0) + offset_sec, tz=datetime.timezone.utc)
@@ -259,6 +281,7 @@ class TuyaLocalProvider(SmartPlugProvider):
             if isinstance(data, dict) and "dps" in data:
                 dps: Dict[str, Any] = data.get("dps", {})
                 _collision_cooldown.pop(device_id, None)
+                _failure_counts.pop(device_id, None)
 
                 switch_on = bool(dps.get("1", False)) if "1" in dps else None
                 current_raw = dps.get("18", dps.get("4"))
@@ -287,14 +310,22 @@ class TuyaLocalProvider(SmartPlugProvider):
                 )
 
             # Local LAN returned error or no DPS (conflict / mobile app active / connection refused)
-            logger.warning(f"Tuya local device {device_id} ({ip_address}) returned error ({data}). Resetting socket & initiating 15s Cloud cooldown...")
+            fail_count = _failure_counts.get(device_id, 0) + 1
+            _failure_counts[device_id] = fail_count
+            backoff_sec = min(300.0, 30.0 * (2 ** min(fail_count - 1, 3)))
+            _collision_cooldown[device_id] = now_ts + backoff_sec
+
+            if fail_count <= 2:
+                logger.info(f"Tuya local device {device_id} ({ip_address}) returned error ({data}). Resetting socket & initiating {backoff_sec:.0f}s Cloud cooldown...")
+            else:
+                logger.debug(f"Tuya local device {device_id} ({ip_address}) still unreachable (#{fail_count}). Cooling down {backoff_sec:.0f}s (Cloud fallback active)...")
+
             if device:
                 try:
                     device._check_socket_close(True)
                 except Exception:
                     pass
             _device_pool.pop(device_id, None)
-            _collision_cooldown[device_id] = now_ts + 15.0
 
             cloud_reading = self._get_telemetry_cloud_fallback(device_id)
             if cloud_reading:
@@ -303,14 +334,22 @@ class TuyaLocalProvider(SmartPlugProvider):
             return TelemetryReadingData(raw_dps={"error": str(data)})
 
         except Exception as e:
-            logger.warning(f"Local query error for {device_id} ({ip_address}): {e}. Initiating 15s Cloud cooldown...")
+            fail_count = _failure_counts.get(device_id, 0) + 1
+            _failure_counts[device_id] = fail_count
+            backoff_sec = min(300.0, 30.0 * (2 ** min(fail_count - 1, 3)))
+            _collision_cooldown[device_id] = now_ts + backoff_sec
+
+            if fail_count <= 2:
+                logger.info(f"Local query error for {device_id} ({ip_address}): {e}. Initiating {backoff_sec:.0f}s Cloud cooldown...")
+            else:
+                logger.debug(f"Local query error for {device_id} ({ip_address}): {e} (#{fail_count}). Cooling down {backoff_sec:.0f}s (Cloud fallback active)...")
+
             if device:
                 try:
                     device._check_socket_close(True)
                 except Exception:
                     pass
             _device_pool.pop(device_id, None)
-            _collision_cooldown[device_id] = now_ts + 15.0
 
             cloud_reading = self._get_telemetry_cloud_fallback(device_id)
             if cloud_reading:
@@ -359,6 +398,7 @@ class TuyaLocalProvider(SmartPlugProvider):
             res = device.turn_on() if on else device.turn_off()
             if isinstance(res, dict) and "Error" not in res and res.get("Err") != "905":
                 _collision_cooldown.pop(device_id, None)
+                _failure_counts.pop(device_id, None)
                 return True
         except Exception as e:
             logger.warning(f"Local switch error for {device_id} ({ip_address}): {e}")
@@ -368,7 +408,10 @@ class TuyaLocalProvider(SmartPlugProvider):
                 except Exception:
                     pass
             _device_pool.pop(device_id, None)
-            _collision_cooldown[device_id] = now_ts + 15.0
+            fail_count = _failure_counts.get(device_id, 0) + 1
+            _failure_counts[device_id] = fail_count
+            backoff_sec = min(300.0, 30.0 * (2 ** min(fail_count - 1, 3)))
+            _collision_cooldown[device_id] = now_ts + backoff_sec
 
         # Fallback to Tuya Cloud API
         logger.info(f"Using Tuya Cloud fallback to switch device {device_id} to {on}...")

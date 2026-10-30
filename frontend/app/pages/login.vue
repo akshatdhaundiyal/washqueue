@@ -1,49 +1,49 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import {
-  Waves,
-  Shield,
   User,
-  KeyRound,
-  Lock,
+  Shield,
   ArrowRight,
   Sun,
   Moon,
   CheckCircle2,
   AlertCircle,
-  Eye,
-  EyeOff,
-  Building2,
-  QrCode,
-  Clock,
-  Phone,
-  ShieldCheck,
-  Sparkles,
   RefreshCw
 } from 'lucide-vue-next'
 import AppLogo from '~/components/common/AppLogo.vue'
 import AppBranding from '~/components/common/AppBranding.vue'
+import ResidentLoginForm from '~/components/auth/ResidentLoginForm.vue'
+import ResidentRegisterForm from '~/components/auth/ResidentRegisterForm.vue'
+import DeskQrScanNotice from '~/components/auth/DeskQrScanNotice.vue'
+import RegistrationPendingNotice from '~/components/auth/RegistrationPendingNotice.vue'
+import AdminPinLoginForm from '~/components/auth/AdminPinLoginForm.vue'
+import SetupWizardModal from '~/components/admin/settings/SetupWizardModal.vue'
 
-const { institutionName, hostelName } = useHostelBranding()
+const {
+  institutionName,
+  hostelName,
+  selectedHostelId,
+  availableHostels,
+  selectHostel,
+  fetchAvailableHostels,
+  fetchBranding
+} = useHostelBranding()
+
 const config = useRuntimeConfig()
 const apiBase = config.public?.apiBaseUrl || 'http://localhost:8000'
 const route = useRoute()
 
 // Persistent Theme Synchronization
-const { isDark: darkMode, toggleTheme, setTheme } = useAppTheme()
+const { isDark: darkMode, setTheme } = useAppTheme()
 
 // Mode: 'student' | 'admin'
 const loginRole = ref('student')
 
 // Student Auth State
 const studentMode = ref('login') // 'login' | 'register'
-const studentRoom = ref('')
-const studentPassword = ref('')
-const studentName = ref('')
-const studentPhone = ref('')
-const showPassword = ref(false)
 
-// QR Onboarding Token Verification State
+// Registration Policy & QR State
+const requireQrOnboarding = ref(false)
 const registrationToken = ref('')
 const verifiedHostel = ref('')
 const isVerifyingToken = ref(false)
@@ -53,13 +53,38 @@ const tokenError = ref('')
 const remainingSeconds = ref(0)
 let timerInterval = null
 
+// First-Run Database Setup State
+const isSetupRequired = ref(false)
+const checkSetupStatus = async () => {
+  try {
+    const res = await $fetch(`${apiBase}/api/system/setup-status`)
+    if (res.setup_required) {
+      isSetupRequired.value = true
+    }
+  } catch (e) {}
+}
+
+const handleSetupComplete = async (data) => {
+  isSetupRequired.value = false
+  await Promise.all([
+    fetchAvailableHostels(apiBase),
+    fetchBranding(apiBase)
+  ])
+  navigateTo('/admin')
+}
+
+const fetchRegistrationPolicy = async () => {
+  try {
+    const res = await $fetch(`${apiBase}/api/auth/registration-policy`)
+    requireQrOnboarding.value = !!res.require_qr_onboarding
+  } catch (e) {
+    requireQrOnboarding.value = false
+  }
+}
+
 // Registration Request Approval State
 const isRegistrationSubmitted = ref(false)
 const registrationSubmittedData = ref(null)
-
-// Admin Auth State
-const adminPin = ref('')
-const showAdminPin = ref(false)
 
 // UI Feedback State
 const isLoading = ref(false)
@@ -102,6 +127,13 @@ const startGraceTimer = (seconds) => {
 const verifyTokenFromUrl = async () => {
   const token = (route.query.token || route.query.registration_token || route.query.t)?.toString()
   const mode = route.query.mode?.toString()
+  const role = (route.query.role || route.query.r)?.toString()
+
+  if (role === 'admin') {
+    loginRole.value = 'admin'
+  } else if (role === 'student' || role === 'resident') {
+    loginRole.value = 'student'
+  }
 
   if (mode === 'register' || token) {
     studentMode.value = 'register'
@@ -135,7 +167,13 @@ const verifyTokenFromUrl = async () => {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await Promise.all([
+    checkSetupStatus(),
+    fetchAvailableHostels(apiBase),
+    fetchRegistrationPolicy(),
+    fetchBranding(apiBase)
+  ])
   verifyTokenFromUrl()
 })
 
@@ -147,68 +185,80 @@ watch(() => route.query, () => {
   verifyTokenFromUrl()
 })
 
-// Student Form Submission (Login / Register)
-const handleStudentSubmit = async () => {
+// Student Login Submission
+const handleStudentLogin = async (credentials) => {
   clearFeedback()
   isLoading.value = true
 
   try {
-    if (studentMode.value === 'login') {
-      const payload = {
-        room_number: studentRoom.value.trim().toUpperCase(),
-        password: studentPassword.value,
-        name: studentName.value.trim() || undefined
-      }
+    const payload = {
+      room_number: credentials.room_number,
+      password: credentials.password,
+      name: credentials.name,
+      hostel_id: credentials.hostel_id || selectedHostelId.value,
+      hostel: hostelName.value
+    }
 
-      const res = await $fetch(`${apiBase}/api/auth/login`, {
-        method: 'POST',
-        body: payload
-      })
+    const res = await $fetch(`${apiBase}/api/auth/login`, {
+      method: 'POST',
+      body: payload
+    })
 
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('washqueue_student_user', JSON.stringify(res))
+    }
+
+    successMessage.value = `Welcome back, ${res.name || 'Resident'}! Redirecting to laundry hub...`
+    setTimeout(() => {
+      navigateTo('/resident')
+    }, 700)
+  } catch (err) {
+    errorMessage.value = err.data?.detail || err.message || 'Authentication failed. Please check your credentials.'
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// Student Register Submission
+const handleStudentRegister = async (formData) => {
+  clearFeedback()
+  isLoading.value = true
+
+  try {
+    if (requireQrOnboarding.value && (!isTokenValid.value || !registrationToken.value)) {
+      errorMessage.value = 'A valid physical hostel QR code scan is required to register.'
+      isLoading.value = false
+      return
+    }
+
+    const payload = {
+      name: formData.name,
+      room_number: formData.room_number,
+      password: formData.password,
+      phone: formData.phone,
+      registration_token: registrationToken.value || undefined,
+      hostel_id: formData.hostel_id || selectedHostelId.value,
+      hostel: hostelName.value,
+      university: institutionName.value
+    }
+
+    const res = await $fetch(`${apiBase}/api/auth/register`, {
+      method: 'POST',
+      body: payload
+    })
+
+    if (res.status === 'pending') {
+      registrationSubmittedData.value = res
+      isRegistrationSubmitted.value = true
+      successMessage.value = `Registration request submitted for Room ${res.room_number}! Pending administrator review.`
+    } else {
       if (typeof window !== 'undefined') {
         localStorage.setItem('washqueue_student_user', JSON.stringify(res))
       }
-
-      successMessage.value = `Welcome back, ${res.name || 'Resident'}! Redirecting to laundry hub...`
+      successMessage.value = `Welcome, ${res.name}! Account registered for ${res.hostel || hostelName.value}. Redirecting to hub...`
       setTimeout(() => {
-        navigateTo('/')
+        navigateTo('/resident')
       }, 700)
-    } else {
-      // Register Mode: Strict physical QR check
-      if (!isTokenValid.value || !registrationToken.value) {
-        errorMessage.value = 'A valid physical hostel QR code scan is required to register.'
-        isLoading.value = false
-        return
-      }
-
-      const payload = {
-        name: studentName.value.trim(),
-        room_number: studentRoom.value.trim().toUpperCase(),
-        password: studentPassword.value,
-        phone: studentPhone.value.trim() || undefined,
-        registration_token: registrationToken.value,
-        hostel: verifiedHostel.value || hostelName.value,
-        university: institutionName.value
-      }
-
-      const res = await $fetch(`${apiBase}/api/auth/register`, {
-        method: 'POST',
-        body: payload
-      })
-
-      if (res.status === 'pending') {
-        registrationSubmittedData.value = res
-        isRegistrationSubmitted.value = true
-        successMessage.value = `Registration request submitted for Room ${res.room_number}! Pending administrator review.`
-      } else {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('washqueue_student_user', JSON.stringify(res))
-        }
-        successMessage.value = `Account registered for Room ${res.room_number}! Redirecting to hub...`
-        setTimeout(() => {
-          navigateTo('/')
-        }, 800)
-      }
     }
   } catch (err) {
     errorMessage.value = err.data?.detail || err.message || 'Authentication failed. Please check your credentials.'
@@ -217,12 +267,18 @@ const handleStudentSubmit = async () => {
   }
 }
 
+// Reset from pending approval view back to login view
+const handlePendingReturn = () => {
+  studentMode.value = 'login'
+  isRegistrationSubmitted.value = false
+  clearFeedback()
+}
+
 // Admin PIN Verification
-const handleAdminSubmit = async () => {
+const handleAdminPinSubmit = async (pin) => {
   clearFeedback()
   isLoading.value = true
 
-  const pin = adminPin.value.trim()
   if (!pin) {
     errorMessage.value = 'Please enter the Operator Security PIN.'
     isLoading.value = false
@@ -275,9 +331,9 @@ const handleAdminSubmit = async () => {
       </NuxtLink>
 
       <div class="flex items-center gap-2">
-        <!-- Guest Quick Link -->
+        <!-- Guest / Hub Quick Link -->
         <NuxtLink
-          to="/"
+          to="/resident"
           :class="[
             'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all',
             darkMode
@@ -285,7 +341,7 @@ const handleAdminSubmit = async () => {
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
           ]"
         >
-          <span>Continue as Guest</span>
+          <span>Continue to Laundry Hub</span>
           <ArrowRight class="w-3 h-3" />
         </NuxtLink>
 
@@ -294,7 +350,7 @@ const handleAdminSubmit = async () => {
           <button
             @click="setTheme('light')"
             :class="[
-              'p-1.5 rounded-full transition-all',
+              'p-1.5 rounded-full transition-all cursor-pointer',
               !darkMode ? 'bg-white text-amber-500 shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-white'
             ]"
             title="Light Mode"
@@ -304,7 +360,7 @@ const handleAdminSubmit = async () => {
           <button
             @click="setTheme('dark')"
             :class="[
-              'p-1.5 rounded-full transition-all',
+              'p-1.5 rounded-full transition-all cursor-pointer',
               darkMode ? 'bg-slate-900 text-sky-400 shadow-xs' : 'text-slate-400 hover:text-slate-700'
             ]"
             title="Dark Mode"
@@ -336,41 +392,41 @@ const handleAdminSubmit = async () => {
             <span>•</span>
             <span class="text-sky-600 dark:text-sky-400 font-bold">{{ hostelName }}</span>
           </div>
-          <p class="text-xs text-slate-400 dark:text-slate-500 mt-1.5">
-            {{ loginRole === 'student' ? 'Sign in to reserve washers & track laundry in real-time' : 'Hostel Operator & Admin telemetry management console' }}
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">
+            Choose your account type to continue:
           </p>
         </div>
 
-        <!-- ROLE SWITCHER TABS -->
+        <!-- ROLE SWITCHER TABS (Resident vs Admin) -->
         <div
           :class="[
-            'grid grid-cols-2 p-1 rounded-2xl border mb-6 transition-colors',
+            'grid grid-cols-2 p-1.5 rounded-2xl border mb-6 transition-colors',
             darkMode ? 'bg-[#10131a] border-slate-800' : 'bg-slate-100/90 border-slate-200/80'
           ]"
         >
           <button
             @click="studentRole"
             :class="[
-              'py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2',
+              'py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-2 cursor-pointer',
               loginRole === 'student'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                ? 'bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-xs ring-1 ring-black/5 dark:ring-white/10'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             ]"
           >
-            <User class="w-3.5 h-3.5" />
-            <span>Resident Student</span>
+            <User class="w-4 h-4" />
+            <span>Resident</span>
           </button>
 
           <button
             @click="loginRole = 'admin'; clearFeedback()"
             :class="[
-              'py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2',
+              'py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-2 cursor-pointer',
               loginRole === 'admin'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-xs ring-1 ring-black/5 dark:ring-white/10'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             ]"
           >
-            <Shield class="w-3.5 h-3.5" />
+            <Shield class="w-4 h-4" />
             <span>Hostel Admin</span>
           </button>
         </div>
@@ -400,304 +456,53 @@ const handleAdminSubmit = async () => {
           <div class="flex items-center justify-center gap-6 text-xs font-semibold pb-2 border-b border-slate-100 dark:border-slate-800">
             <button
               @click="studentMode = 'login'; clearFeedback()"
-              :class="studentMode === 'login' ? 'text-sky-600 dark:text-sky-400 font-bold border-b-2 border-sky-600 pb-1 -mb-2.5' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'"
+              :class="[
+                'cursor-pointer transition-colors',
+                studentMode === 'login'
+                  ? 'text-sky-600 dark:text-sky-400 font-bold border-b-2 border-sky-600 pb-1 -mb-2.5'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              ]"
             >
               Resident Sign In
             </button>
             <button
               @click="studentMode = 'register'; clearFeedback()"
-              :class="studentMode === 'register' ? 'text-sky-600 dark:text-sky-400 font-bold border-b-2 border-sky-600 pb-1 -mb-2.5' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'"
+              :class="[
+                'cursor-pointer transition-colors',
+                studentMode === 'register'
+                  ? 'text-sky-600 dark:text-sky-400 font-bold border-b-2 border-sky-600 pb-1 -mb-2.5'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              ]"
             >
               New Resident Sign Up
             </button>
           </div>
 
-          <!-- SUB-VIEW A: RESIDENT LOGIN -->
-          <div v-if="studentMode === 'login'">
-            <form @submit.prevent="handleStudentSubmit" class="space-y-3.5 pt-1">
-              <!-- Room Number -->
-              <div>
-                <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
-                  Room Number
-                </label>
-                <input
-                  v-model="studentRoom"
-                  type="text"
-                  required
-                  placeholder="e.g. 214 or B-214"
-                  :class="[
-                    'w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium uppercase transition focus:outline-none focus:ring-2 focus:ring-sky-500/20',
-                    darkMode
-                      ? 'bg-[#0c0e14] border-slate-700/80 text-white placeholder-slate-600 focus:border-sky-500'
-                      : 'bg-slate-50/80 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-sky-500'
-                  ]"
-                />
-              </div>
-
-              <!-- Full Name (Optional for double-sharing rooms) -->
-              <div>
-                <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
-                  Resident Name <span class="font-normal text-slate-400">(Optional for single rooms)</span>
-                </label>
-                <input
-                  v-model="studentName"
-                  type="text"
-                  placeholder="e.g. Akshat Dhaundiyal"
-                  :class="[
-                    'w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-500/20',
-                    darkMode
-                      ? 'bg-[#0c0e14] border-slate-700/80 text-white placeholder-slate-600 focus:border-sky-500'
-                      : 'bg-slate-50/80 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-sky-500'
-                  ]"
-                />
-              </div>
-
-              <!-- Password -->
-              <div>
-                <div class="flex items-center justify-between mb-1">
-                  <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
-                    Password
-                  </label>
-                </div>
-                <div class="relative">
-                  <input
-                    v-model="studentPassword"
-                    :type="showPassword ? 'text' : 'password'"
-                    required
-                    placeholder="••••••••"
-                    :class="[
-                      'w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-500/20 pr-10',
-                      darkMode
-                        ? 'bg-[#0c0e14] border-slate-700/80 text-white placeholder-slate-600 focus:border-sky-500'
-                        : 'bg-slate-50/80 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-sky-500'
-                    ]"
-                  />
-                  <button
-                    type="button"
-                    @click="showPassword = !showPassword"
-                    class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                  >
-                    <EyeOff v-if="showPassword" class="w-4 h-4" />
-                    <Eye v-else class="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              <!-- Submit Button -->
-              <button
-                type="submit"
-                :disabled="isLoading"
-                class="w-full mt-2 py-3 rounded-xl text-xs font-bold transition-all bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-md hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{{ isLoading ? 'Authenticating...' : 'Sign In as Resident' }}</span>
-                <ArrowRight class="w-3.5 h-3.5" />
-              </button>
-            </form>
-
-            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-center">
-              <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                New resident without an account?
-                <button
-                  type="button"
-                  @click="studentMode = 'register'; clearFeedback()"
-                  class="text-sky-600 dark:text-sky-400 font-bold hover:underline ml-1 inline-flex items-center gap-1"
-                >
-                  <QrCode class="w-3 h-3" />
-                  <span>Scan Desk QR to Register</span>
-                </button>
-              </p>
-            </div>
-          </div>
+          <!-- SUB-VIEW A: RESIDENT LOGIN FORM -->
+          <ResidentLoginForm
+            v-if="studentMode === 'login'"
+            :available-hostels="availableHostels"
+            :selected-hostel-id="selectedHostelId"
+            :is-loading="isLoading"
+            :require-qr-onboarding="requireQrOnboarding"
+            :dark-mode="darkMode"
+            @submit-login="handleStudentLogin"
+            @select-hostel="selectHostel"
+            @switch-to-register="studentMode = 'register'; clearFeedback()"
+            @switch-to-admin="loginRole = 'admin'; clearFeedback()"
+          />
 
           <!-- SUB-VIEW B: REGISTRATION SUBMITTED PENDING APPROVAL -->
-          <div v-else-if="studentMode === 'register' && isRegistrationSubmitted" class="space-y-4 pt-1">
-            <div
-              :class="[
-                'p-5 rounded-2xl border text-center transition-all',
-                darkMode ? 'bg-[#10131a] border-slate-800' : 'bg-slate-50/90 border-slate-200'
-              ]"
-            >
-              <div class="relative w-14 h-14 mx-auto mb-3 flex items-center justify-center rounded-2xl bg-amber-500/10 dark:bg-amber-400/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                <Clock class="w-7 h-7 animate-pulse" />
-                <span class="absolute -top-1 -right-1 flex h-3 w-3">
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-3 w-3 bg-amber-500"></span>
-                </span>
-              </div>
+          <RegistrationPendingNotice
+            v-else-if="studentMode === 'register' && isRegistrationSubmitted"
+            :registration-data="registrationSubmittedData"
+            :verified-hostel="verifiedHostel"
+            :hostel-name="hostelName"
+            :dark-mode="darkMode"
+            @return-to-login="handlePendingReturn"
+          />
 
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-700/60 mb-2">
-                <span>Pending Administrator Approval</span>
-              </div>
-
-              <h3 class="text-base font-bold text-slate-900 dark:text-white">
-                Registration Request Sent!
-              </h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs mx-auto leading-relaxed">
-                Your room registration has been submitted to the hostel administrator for review.
-              </p>
-
-              <!-- Resident Request Summary Card -->
-              <div class="mt-4 p-3.5 rounded-xl text-left text-xs space-y-2 bg-white/70 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
-                <div class="flex items-center justify-between">
-                  <span class="text-slate-400 font-medium">Resident:</span>
-                  <span class="font-bold text-slate-800 dark:text-slate-100">{{ registrationSubmittedData?.name }}</span>
-                </div>
-                <div class="flex items-center justify-between">
-                  <span class="text-slate-400 font-medium">Room Number:</span>
-                  <span class="font-bold font-mono text-sky-600 dark:text-sky-400">{{ registrationSubmittedData?.room_number }}</span>
-                </div>
-                <div v-if="registrationSubmittedData?.phone" class="flex items-center justify-between">
-                  <span class="text-slate-400 font-medium">Mobile:</span>
-                  <span class="font-medium text-slate-700 dark:text-slate-200">{{ registrationSubmittedData?.phone }}</span>
-                </div>
-                <div class="flex items-center justify-between">
-                  <span class="text-slate-400 font-medium">Assigned Hostel:</span>
-                  <span class="font-semibold text-slate-700 dark:text-slate-300">{{ registrationSubmittedData?.hostel || verifiedHostel || hostelName }}</span>
-                </div>
-              </div>
-
-              <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-3 leading-relaxed">
-                Once the administrator approves your room request, you will be able to sign in immediately using your password.
-              </p>
-
-              <!-- Return to Login Button -->
-              <button
-                type="button"
-                @click="studentMode = 'login'; studentRoom = registrationSubmittedData?.room_number || ''; isRegistrationSubmitted = false; clearFeedback()"
-                class="w-full mt-4 py-2.5 px-4 rounded-xl text-xs font-bold transition-all bg-sky-600 text-white hover:bg-sky-500 shadow-xs flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <User class="w-3.5 h-3.5" />
-                <span>Return to Resident Sign In</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- SUB-VIEW C: REGISTRATION WITH VERIFIED QR CODE -->
-          <div v-else-if="studentMode === 'register' && isTokenValid && !isTokenExpired" class="space-y-3.5 pt-1">
-            <!-- Verified QR Banner with Active Countdown -->
-            <div
-              class="p-3.5 rounded-2xl border transition-colors bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60"
-            >
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                  <ShieldCheck class="w-4 h-4" />
-                  <span>Hostel Desk Scan Verified</span>
-                </span>
-                <!-- Session Countdown Pill -->
-                <span class="inline-flex items-center gap-1 text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border border-emerald-300/50 dark:border-emerald-700/50">
-                  <Clock class="w-3 h-3 text-emerald-600 dark:text-emerald-400 animate-pulse" />
-                  <span>{{ formattedTimeRemaining }}</span>
-                </span>
-              </div>
-              <p class="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
-                Locked to <strong class="text-emerald-900 dark:text-emerald-100">{{ verifiedHostel || hostelName }}</strong> laundry hub.
-              </p>
-            </div>
-
-            <form @submit.prevent="handleStudentSubmit" class="space-y-3">
-              <!-- Full Name -->
-              <div>
-                <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
-                  Full Resident Name
-                </label>
-                <input
-                  v-model="studentName"
-                  type="text"
-                  required
-                  placeholder="e.g. Akshat Dhaundiyal"
-                  :class="[
-                    'w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-500/20',
-                    darkMode
-                      ? 'bg-[#0c0e14] border-slate-700/80 text-white placeholder-slate-600 focus:border-sky-500'
-                      : 'bg-slate-50/80 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-sky-500'
-                  ]"
-                />
-              </div>
-
-              <!-- Room Number -->
-              <div>
-                <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
-                  Room Number
-                </label>
-                <input
-                  v-model="studentRoom"
-                  type="text"
-                  required
-                  placeholder="e.g. 214 or B-214"
-                  :class="[
-                    'w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium uppercase transition focus:outline-none focus:ring-2 focus:ring-sky-500/20',
-                    darkMode
-                      ? 'bg-[#0c0e14] border-slate-700/80 text-white placeholder-slate-600 focus:border-sky-500'
-                      : 'bg-slate-50/80 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-sky-500'
-                  ]"
-                />
-              </div>
-
-              <!-- Mobile Phone (For Cycle WhatsApp/SMS Alerts) -->
-              <div>
-                <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
-                  Mobile Phone Number <span class="font-normal text-slate-400">(Optional • for cycle alerts)</span>
-                </label>
-                <div class="relative">
-                  <input
-                    v-model="studentPhone"
-                    type="tel"
-                    placeholder="e.g. 9876543210"
-                    :class="[
-                      'w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-500/20',
-                      darkMode
-                        ? 'bg-[#0c0e14] border-slate-700/80 text-white placeholder-slate-600 focus:border-sky-500'
-                        : 'bg-slate-50/80 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-sky-500'
-                    ]"
-                  />
-                  <Phone class="w-3.5 h-3.5 text-slate-400 absolute right-3 top-3 pointer-events-none" />
-                </div>
-              </div>
-
-              <!-- Password -->
-              <div>
-                <div class="flex items-center justify-between mb-1">
-                  <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
-                    Create Password
-                  </label>
-                </div>
-                <div class="relative">
-                  <input
-                    v-model="studentPassword"
-                    :type="showPassword ? 'text' : 'password'"
-                    required
-                    placeholder="••••••••"
-                    :class="[
-                      'w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-500/20 pr-10',
-                      darkMode
-                        ? 'bg-[#0c0e14] border-slate-700/80 text-white placeholder-slate-600 focus:border-sky-500'
-                        : 'bg-slate-50/80 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-sky-500'
-                    ]"
-                  />
-                  <button
-                    type="button"
-                    @click="showPassword = !showPassword"
-                    class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                  >
-                    <EyeOff v-if="showPassword" class="w-4 h-4" />
-                    <Eye v-else class="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              <!-- Submit Button -->
-              <button
-                type="submit"
-                :disabled="isLoading"
-                class="w-full mt-2 py-3 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white hover:bg-emerald-500 shadow-md disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{{ isLoading ? 'Registering Account...' : 'Complete Resident Registration' }}</span>
-                <ArrowRight class="w-3.5 h-3.5" />
-              </button>
-            </form>
-          </div>
-
-          <!-- SUB-VIEW C: VERIFICATION LOADING SPINNER -->
+          <!-- SUB-VIEW C1: VERIFICATION LOADING SPINNER -->
           <div v-else-if="studentMode === 'register' && isVerifyingToken" class="text-center py-8">
             <RefreshCw class="w-8 h-8 text-sky-500 animate-spin mx-auto mb-3" />
             <h3 class="text-sm font-bold text-slate-900 dark:text-white">Verifying Desk QR Code...</h3>
@@ -706,128 +511,43 @@ const handleAdminSubmit = async () => {
             </p>
           </div>
 
-          <!-- SUB-VIEW D: NO QR TOKEN PROVIDED / EXPIRED GUIDANCE VIEW -->
-          <div v-else-if="studentMode === 'register'" class="space-y-4 pt-1">
-            <!-- Token Error / Expired Notice -->
-            <div
-              v-if="tokenError || isTokenExpired"
-              class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2.5"
-            >
-              <AlertCircle class="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-              <div class="leading-relaxed">
-                <strong class="font-bold block mb-0.5">Registration Scan Expired or Invalid</strong>
-                <span>{{ tokenError || 'The scanned QR code has timed out. Please scan the newly refreshed QR code displayed at the laundry desk.' }}</span>
-              </div>
-            </div>
+          <!-- SUB-VIEW C2: REGISTRATION FORM (Open Sign-up or Verified QR Code) -->
+          <ResidentRegisterForm
+            v-else-if="studentMode === 'register' && (!requireQrOnboarding || (isTokenValid && !isTokenExpired))"
+            :available-hostels="availableHostels"
+            :selected-hostel-id="selectedHostelId"
+            :is-loading="isLoading"
+            :require-qr-onboarding="requireQrOnboarding"
+            :is-token-valid="isTokenValid"
+            :formatted-time-remaining="formattedTimeRemaining"
+            :verified-hostel="verifiedHostel"
+            :hostel-name="hostelName"
+            :dark-mode="darkMode"
+            @submit-register="handleStudentRegister"
+            @select-hostel="selectHostel"
+            @switch-to-login="studentMode = 'login'; clearFeedback()"
+          />
 
-            <!-- Dynamic QR Guidance Card -->
-            <div
-              :class="[
-                'p-5 rounded-2xl border text-center transition-all',
-                darkMode ? 'bg-[#10131a] border-slate-800' : 'bg-slate-50/90 border-slate-200'
-              ]"
-            >
-              <div class="relative w-14 h-14 mx-auto mb-3 flex items-center justify-center rounded-2xl bg-sky-500/10 dark:bg-sky-400/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
-                <QrCode class="w-7 h-7" />
-                <span class="absolute -top-1 -right-1 flex h-3 w-3">
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-3 w-3 bg-sky-500"></span>
-                </span>
-              </div>
-
-              <h3 class="text-sm font-bold text-slate-900 dark:text-white">
-                Hostel Desk QR Required
-              </h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs mx-auto leading-relaxed">
-                To prevent unauthorized machine reservations, new resident registration is verified at the laundry station desk.
-              </p>
-
-              <!-- Step by Step instructions -->
-              <div class="mt-4 space-y-2 text-left text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                <div class="flex items-center gap-2.5 p-2 rounded-xl bg-white/60 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60">
-                  <span class="w-5 h-5 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400 font-bold flex items-center justify-center text-[10px] shrink-0">1</span>
-                  <span>Visit your hostel laundry room or reception desk.</span>
-                </div>
-
-                <div class="flex items-center gap-2.5 p-2 rounded-xl bg-white/60 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60">
-                  <span class="w-5 h-5 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400 font-bold flex items-center justify-center text-[10px] shrink-0">2</span>
-                  <span>Scan the live 1-minute rotating QR code on the desk tablet screen.</span>
-                </div>
-
-                <div class="flex items-center gap-2.5 p-2 rounded-xl bg-white/60 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60">
-                  <span class="w-5 h-5 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400 font-bold flex items-center justify-center text-[10px] shrink-0">3</span>
-                  <span>Your registration form will unlock with 5 minutes to set your password.</span>
-                </div>
-              </div>
-
-              <!-- Return to Login Button -->
-              <button
-                type="button"
-                @click="studentMode = 'login'; clearFeedback()"
-                class="w-full mt-4 py-2.5 px-4 rounded-xl text-xs font-bold transition-all bg-sky-600 text-white hover:bg-sky-500 shadow-xs flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <User class="w-3.5 h-3.5" />
-                <span>Already Registered? Sign In</span>
-              </button>
-            </div>
-          </div>
+          <!-- SUB-VIEW D: NO QR TOKEN PROVIDED / EXPIRED GUIDANCE VIEW (Shown when QR enforced) -->
+          <DeskQrScanNotice
+            v-else-if="studentMode === 'register' && requireQrOnboarding"
+            :token-error="tokenError"
+            :is-token-expired="isTokenExpired"
+            :dark-mode="darkMode"
+            @switch-to-login="studentMode = 'login'; clearFeedback()"
+          />
         </div>
 
         <!-- =================================================================== -->
         <!-- TAB 2: HOSTEL OPERATOR / ADMIN PIN LOGIN                           -->
         <!-- =================================================================== -->
-        <div v-else class="space-y-4">
-          <div class="p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-900/40 text-xs text-emerald-800 dark:text-emerald-300">
-            <div class="font-bold flex items-center gap-1.5 mb-1">
-              <KeyRound class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Operator Security PIN</span>
-            </div>
-            <p class="leading-relaxed font-normal text-[11px]">
-              Access telemetry threshold calibrations, physical QR onboarding station, and resident registry.
-            </p>
-          </div>
-
-          <form @submit.prevent="handleAdminSubmit" class="space-y-4">
-            <div>
-              <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
-                Admin Console PIN
-              </label>
-              <div class="relative">
-                <input
-                  v-model="adminPin"
-                  :type="showAdminPin ? 'text' : 'password'"
-                  maxlength="8"
-                  required
-                  placeholder="••••"
-                  autofocus
-                  :class="[
-                    'w-full text-center tracking-[0.6em] text-lg font-mono py-2.5 rounded-xl border transition focus:outline-none focus:ring-2 focus:ring-emerald-500/20',
-                    darkMode
-                      ? 'bg-[#0c0e14] border-slate-700/80 text-white placeholder-slate-600 focus:border-emerald-500'
-                      : 'bg-slate-50/80 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-emerald-500'
-                  ]"
-                />
-                <button
-                  type="button"
-                  @click="showAdminPin = !showAdminPin"
-                  class="absolute right-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                >
-                  <EyeOff v-if="showAdminPin" class="w-4 h-4" />
-                  <Eye v-else class="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              :disabled="isLoading || !adminPin"
-              class="w-full py-3 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white hover:bg-emerald-500 shadow-md disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Lock class="w-3.5 h-3.5" />
-              <span>{{ isLoading ? 'Verifying PIN...' : 'Unlock Operator Console' }}</span>
-            </button>
-          </form>
-        </div>
+        <AdminPinLoginForm
+          v-else
+          :is-loading="isLoading"
+          :dark-mode="darkMode"
+          @submit-admin="handleAdminPinSubmit"
+          @switch-to-resident="studentRole"
+        />
       </div>
     </main>
 
@@ -840,10 +560,24 @@ const handleAdminSubmit = async () => {
     >
       <div class="max-w-md mx-auto flex items-center justify-between">
         <span>WashQueue Smart Laundry System</span>
-        <NuxtLink to="/" class="font-semibold text-sky-600 dark:text-sky-400 hover:underline">
-          Return to Hub →
-        </NuxtLink>
+        <div class="flex items-center gap-3">
+          <NuxtLink to="/" class="font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:underline">
+            Campus Home
+          </NuxtLink>
+          <span class="text-slate-300 dark:text-slate-700">•</span>
+          <NuxtLink to="/resident" class="font-semibold text-sky-600 dark:text-sky-400 hover:underline">
+            Laundry Hub →
+          </NuxtLink>
+        </div>
       </div>
     </footer>
+
+    <!-- FIRST-RUN DATABASE SETUP WIZARD -->
+    <SetupWizardModal
+      :is-open="isSetupRequired"
+      :dark-mode="darkMode"
+      :api-base="apiBase"
+      @setup-complete="handleSetupComplete"
+    />
   </div>
 </template>

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
-from typing import List
+from typing import List, Optional
 import datetime
 from sqlalchemy import select
 
@@ -12,12 +12,14 @@ try:
         MachineDetailResponse, ClaimRequest, PingRequest, QueueJoinRequest,
         TelemetryHistoryResponse, TelemetryHistoryPoint
     )
-    from app.models import TelemetryReading
+    from app.models import TelemetryReading, Hostel, SystemSetting
     from app.repositories import (
         MachineRepository, BookingRepository, QueueRepository,
         SmartPlugRepository, TelemetryRepository, UserRepository
     )
     from app.routers.websocket import ws_manager
+    from app.routers.bridge import EdgeBridgeManager
+    from app.config import settings
 except ImportError:
     from ..database import get_db
     from ..schemas import (
@@ -25,63 +27,114 @@ except ImportError:
         MachineDetailResponse, ClaimRequest, PingRequest, QueueJoinRequest,
         TelemetryHistoryResponse, TelemetryHistoryPoint
     )
-    from ..models import TelemetryReading
+    from ..models import TelemetryReading, Hostel, SystemSetting
     from ..repositories import (
         MachineRepository, BookingRepository, QueueRepository,
         SmartPlugRepository, TelemetryRepository, UserRepository
     )
     from ..routers.websocket import ws_manager
-
+    from ..routers.bridge import EdgeBridgeManager
+    from ..config import settings
 
 router = APIRouter(prefix="/api/machines", tags=["machines"])
 
 @router.get("", response_model=List[MachineDetailResponse])
-async def get_machines(db: AsyncSession = Depends(get_db)):
+async def get_machines(
+    hostel_id: Optional[str] = None,
+    refresh: bool = False,
+    db: AsyncSession = Depends(get_db)
+):
     """
-    Get all machines with their active booking and current active queue list.
-    Includes anonymized status for student dashboard.
+    Get machines scoped to a hostel with active booking, queue, and sync status.
+    On-Demand Pull: If refresh=True or snapshot is stale, requests live update from local edge.
     """
-    machines = await MachineRepository.get_all(db)
+    target_hostel = hostel_id
+    if not target_hostel:
+        target_hostel = settings.default_hostel_id
+    if not target_hostel:
+        first_h = (await db.execute(select(Hostel).where(Hostel.is_active.is_(True)).limit(1))).scalars().first()
+        target_hostel = first_h.id if first_h else None
+
+    # On-demand refresh from connected Edge if requested
+    if refresh and target_hostel and EdgeBridgeManager.is_connected(target_hostel):
+        await EdgeBridgeManager.request_fresh_snapshot(target_hostel, timeout=1.5)
+
+    machines = await MachineRepository.get_all(db, hostel_id=target_hostel)
+    
+    # Resolve hostel display name
+    hostel_name = None
+    if target_hostel:
+        h_res = await db.execute(select(Hostel).where(Hostel.id == target_hostel))
+        h_obj = h_res.scalar_one_or_none()
+        if h_obj:
+            hostel_name = h_obj.name
+
+    cached_snap = EdgeBridgeManager.get_cached_snapshot(target_hostel) if target_hostel else None
+    is_edge_online = EdgeBridgeManager.is_connected(target_hostel) if target_hostel else False
+    last_synced = cached_snap.get("updated_at") if cached_snap else None
+
     response = []
     for machine in machines:
         active_booking = await BookingRepository.get_active_booking(db, machine.id)
         queue = await QueueRepository.get_active_queue(db, machine.id)
         plug = await SmartPlugRepository.get_by_machine_id(db, machine.id)
         
-        booking_data = None
-        if active_booking:
-            booking_data = BookingResponse.model_validate(active_booking)
-            
+        booking_data = BookingResponse.model_validate(active_booking) if active_booking else None
         queue_data = [QueueResponse.model_validate(q) for q in queue]
         
         latest_power = None
-        is_online = None
+        is_online = is_edge_online
         if plug:
-            is_online = plug.is_online
+            is_online = plug.is_online if plug.is_online is not None else is_edge_online
             reading = await TelemetryRepository.get_latest_for_plug(db, plug.id)
             if reading:
                 latest_power = reading.power_w
         
+        effective_status = machine.status
+        if plug and plug.is_online is False:
+            effective_status = "offline"
+
         response.append(
             MachineDetailResponse(
                 id=machine.id,
                 name=machine.name,
-                status=machine.status,
+                status=effective_status,
+                hostel_id=machine.hostel_id or target_hostel,
+                hostel_name=hostel_name,
                 active_booking=booking_data,
                 queue=queue_data,
                 latest_power_w=latest_power,
-                is_plug_online=is_online
+                is_plug_online=is_online,
+                edge_connected=is_edge_online,
+                last_synced_at=last_synced
             )
         )
     return response
 
+@router.post("/refresh", response_model=List[MachineDetailResponse])
+async def trigger_machine_refresh(
+    hostel_id: Optional[str] = None,
+    db: AsyncSession = Depends(get_db)
+):
+    """Explicit on-demand refresh trigger: probes edge and returns latest state."""
+    return await get_machines(hostel_id=hostel_id, refresh=True, db=db)
 
 @router.post("", response_model=MachineResponse, status_code=status.HTTP_201_CREATED)
 async def create_machine(req: MachineCreate, db: AsyncSession = Depends(get_db)):
     """
-    Creates a new machine (e.g. Washer 1, Dryer 1).
+    Creates a new machine (e.g. Washer 1, Dryer 1) assigned to a hostel.
     """
-    machine = await MachineRepository.create(db, name=req.name.strip(), status=req.status or "available")
+    target_hostel = req.hostel_id or settings.default_hostel_id
+    if not target_hostel:
+        first_h = (await db.execute(select(Hostel).where(Hostel.is_active.is_(True)).limit(1))).scalars().first()
+        target_hostel = first_h.id if first_h else None
+
+    machine = await MachineRepository.create(
+        db,
+        name=req.name.strip(),
+        status=req.status or "available",
+        hostel_id=target_hostel
+    )
     await db.commit()
     return MachineResponse.model_validate(machine)
 
@@ -102,7 +155,7 @@ async def delete_machine(id: UUID, db: AsyncSession = Depends(get_db)):
 async def claim_machine(id: UUID, req: ClaimRequest, db: AsyncSession = Depends(get_db)):
     """
     Claims an available machine.
-    Creates an active booking with estimated_end_at = now + 45 mins.
+    Creates an active booking with estimated_end_at = now + default duration.
     If the claimant was in the queue (e.g. notified), marks their queue entry as expired.
     """
     machine = await MachineRepository.get_by_id(db, id)
@@ -113,6 +166,13 @@ async def claim_machine(id: UUID, req: ClaimRequest, db: AsyncSession = Depends(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Machine is currently {machine.status} and cannot be claimed"
+        )
+
+    plug = await SmartPlugRepository.get_by_machine_id(db, id)
+    if plug and plug.is_online is False:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Machine is currently offline (smart plug unplugged) and cannot be claimed"
         )
 
     # Business Logic: If there is a notified user in the queue, only they should claim it
@@ -137,8 +197,14 @@ async def claim_machine(id: UUID, req: ClaimRequest, db: AsyncSession = Depends(
     # Update machine status to in_use
     await MachineRepository.update_status(db, id, "in_use")
     
-    # Create booking
-    booking = await BookingRepository.create_booking(db, id, req.user_id, duration_minutes=45)
+    # Read duration dynamically from system settings
+    dur_setting = (await db.execute(select(SystemSetting).where(SystemSetting.key == "default_booking_duration_minutes"))).scalar_one_or_none()
+    try:
+        duration = int(dur_setting.value) if dur_setting and dur_setting.value else settings.default_booking_duration_minutes
+    except ValueError:
+        duration = settings.default_booking_duration_minutes
+
+    booking = await BookingRepository.create_booking(db, id, req.user_id, duration_minutes=duration)
     await db.commit()
     
     # Reload and return detailed state

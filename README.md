@@ -9,14 +9,19 @@
 - **Frontend**: Nuxt 4 (Vue 3), Tailwind CSS (`darkMode: 'class'`), Native WebSocket Client (`useLocalWebSocket`), Lucide Icons, `@supabase/supabase-js` (Cloud fallback)
 - **Typography Engine**: **Plus Jakarta Sans** (Primary UI & headings) paired with **JetBrains Mono** (`tabular-nums`, live stopwatch, power draws, voltages, telemetry counters, IP/MAC addresses)
 - **Backend Engine**: FastAPI, SQLAlchemy 2.0, `aiosqlite`, `asyncpg`, Pydantic v2, `tinytuya`
-- **Smart Plug Integration**: Provider-agnostic local socket polling over LAN (persistent connection pool on port 6668, 1-second interval, zero cloud fees, per-device `asyncio.Lock`, adaptive timeout sensitivity, 3-miss grace buffer) with automatic 15-second cooldown Tuya OpenAPI cloud fallback
-- **Database Architecture**: Embedded SQLite (`washqueue.db`) primary database + Event-Driven Cloud Sync Engine with an offline replay queue
+- **Smart Plug Integration**: Provider-agnostic adaptive local socket polling over LAN (persistent connection pool on port 6668, 10s active / 30s idle cadence, per-device `asyncio.Lock`, adaptive timeout sensitivity, 3-miss grace buffer) with progressive exponential failure backoff (30s $\rightarrow$ 60s $\rightarrow$ 120s $\rightarrow$ 240s) and Tuya OpenAPI cloud fallback featuring real-time unplugged/offline validation and machine state synchronization (safeguarding resident views from false-positive booking)
+- **Database Architecture**: Embedded SQLite (`washqueue.db`) primary edge database + Zero-Cost Cloud Sync Engine ($0/month) utilizing Supabase Free Tier PostgreSQL with row-level pessimistic locking (`claim_machine`, `clear_machine` RPCs) and Row-Level Security (RLS)
+- **Zero-Inbound Cloud-to-Edge Sync**: Pure outbound HTTPS communication (10s polling) from hostel edge appliance to Supabase, bypassing campus firewall restrictions and avoiding Vercel serverless invocation caps
+- **Hardware-Gated Electricity Interlock**: Smart plug relays stay unpowered (OFF) until booked via frontend; 15-minute start grace window auto-cancels if 0W power persists; power remains energized during cycle completion (`idle_full`) for magnetic door lock release, cutting power only when laundry is collected and cleared
 - **Python Project Management**: Powered natively by **`uv`** (`pyproject.toml`, `uv.lock`, `uv run`)
 
-For deep-dive architectural diagrams and data flows, see [docs/architecture.md](docs/architecture.md).  
-Project tracking milestones can be reviewed in [docs/milestones.md](docs/milestones.md).  
-For smart plug telemetry details, see [docs/smart_plug_telemetry.md](docs/smart_plug_telemetry.md).  
-For database portal documentation, see [docs/database_portal.md](docs/database_portal.md).
+* For centralized navigation across all guides and plans, visit the **[Documentation Hub](docs/README.md)**.
+* For product vision, user personas, and functional requirements, see **[PRD.md](docs/PRD.md)**.
+* For architectural diagrams and data flows, see **[architecture.md](docs/architecture.md)**.
+* For smart plug telemetry, adaptive polling, and socket resilience, see **[smart_plug_telemetry.md](docs/smart_plug_telemetry.md)**.
+* For database portal documentation, see **[database_portal.md](docs/database_portal.md)**.
+* For milestone checkpoints (1–31), see **[milestones.md](docs/milestones.md)**.
+* For deep engineering notes on hardware constraints, see **[docs/solutions/](docs/solutions/)**.
 
 ---
 
@@ -126,6 +131,16 @@ For database portal documentation, see [docs/database_portal.md](docs/database_p
 - **Zero Prototype Clutter**: Clean navigation separation—student interface focused on laundry workflows with `<LogOut />`, operator console dedicated to IoT fleet management and institutional controls.
 - **Operator Console**: Exclusively dedicated to hostel fleet management, IoT telemetry, database inspection, and institutional identity, protected by a secure **`Lock Admin Session`** control.
 
+### 15. Zero-Cost Cloud-to-Local Sync & Hardware-Gated Electricity Security
+- **$0/Month Cloud Cost**: Static frontend hosted on Vercel Free Tier + Supabase Free Tier PostgreSQL database. The local edge appliance syncs directly with Supabase via outbound HTTPS REST calls, bypassing Vercel's 100k serverless monthly quota entirely.
+- **Zero Inbound Ports at Hostel**: Edge appliance inside the hostel initiates all network connections outbound. Requires zero port forwarding, dynamic DNS, or public IP addresses.
+- **Hardware-Gated Electricity Interlock**:
+  - Smart plug sockets remain powered **OFF** when machines are unbooked.
+  - Claiming a machine via the frontend immediately energizes the relay and starts a 15-minute start grace window.
+  - If 0W persists for 15 minutes without motor agitation ($\ge 10\text{W}$), the booking auto-cancels and the relay cuts power.
+  - Relays remain energized during `idle_full` to ensure electronic washer door locks release.
+  - Relay cuts power only after the student confirms laundry collection and clears the machine.
+
 ---
 
 ## Setup Instructions
@@ -135,13 +150,19 @@ For database portal documentation, see [docs/database_portal.md](docs/database_p
 - **Cloud Database (Optional for remote 4G/5G mobile access)**: Run `supabase_schema_v2.sql` in your Supabase SQL editor.
 
 ### 2. Backend Environment Config
-Create a `.env` file in the `backend/` directory:
+Create a `.env` file in the repository root and `backend/` directory:
 ```env
-ADMIN_PIN="1234"
-TELEMETRY_POLL_INTERVAL=1
-# Optional: Set CLOUD_DATABASE_URL if connecting to external PostgreSQL/Supabase
-# CLOUD_DATABASE_URL="postgresql://postgres:password@db.xxxx.supabase.co:5432/postgres"
+# Database & App Configuration
+DATABASE_URL=sqlite+aiosqlite:///./washqueue.db
+TELEMETRY_POLL_INTERVAL=10
+
+# Tuya Cloud API & Gateway Configuration
+TUYA_ACCESS_ID=your_access_id
+TUYA_ACCESS_SECRET=your_access_secret
+TUYA_REGION=in
+TUYA_CLOUD_TIME_OFFSET_SECONDS=0
 ```
+> **Note**: Specific hardware plug credentials and admin PINs belong in the database, not in `.env`. See [docs/hardware_credentials_reference.example.md](docs/hardware_credentials_reference.example.md) for credentials reference and reseed commands.
 
 ### 3. Frontend Environment Config
 Create a `.env` file in the `frontend/` directory:
@@ -176,6 +197,16 @@ npm install
 npm run dev
 ```
 Navigate to `http://localhost:3000`.
+
+### Step C: Start the Local Edge Daemon (Cloud-to-Local Synchronization)
+For installations operating with the cloud architecture, run the edge sync daemon inside the hostel LAN:
+
+```bash
+cd backend
+
+# Runs the 10s outbound sync loop against Supabase and manages local smart relays
+uv run python -m app.edge_daemon
+```
 
 ---
 

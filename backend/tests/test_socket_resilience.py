@@ -4,6 +4,7 @@ import time
 import socket
 import asyncio
 import unittest
+import unittest.mock
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE_DIR)
@@ -90,9 +91,9 @@ class TestSocketResilience(unittest.IsolatedAsyncioTestCase):
         _collision_cooldown[device_id] = time.time() + 15.0
 
         # Attempting query should immediately use cloud fallback and return without local socket attempt
-        res = provider._get_telemetry_sync(device_id, "key1234567890123", "192.168.1.15", "3.3")
-        # Since cloud credentials might be tested or return None, verify it did not hang
-        self.assertIsNotNone(res)
+        with unittest.mock.patch.object(provider, '_get_telemetry_cloud_fallback', return_value=None):
+            res = provider._get_telemetry_sync(device_id, "key1234567890123", "192.168.1.15", "3.3")
+            self.assertIsNotNone(res)
 
     def test_three_miss_grace_buffer_logic(self):
         """Simulate telemetry_service grace buffer: is_online only becomes False on 3rd failure."""
@@ -147,6 +148,41 @@ class TestSocketResilience(unittest.IsolatedAsyncioTestCase):
             plug.consecutive_failures = 0
         self.assertTrue(plug.is_online, "Successful reading must immediately recover online state")
         self.assertEqual(plug.consecutive_failures, 0)
+
+    def test_cloud_fallback_ignores_offline_devices(self):
+        """Tuya cloud fallback must return None when device is reported offline in Tuya Cloud."""
+        provider = TuyaLocalProvider()
+        mock_cloud = unittest.mock.MagicMock()
+        mock_cloud._tuyaplatform.return_value = {
+            "success": True,
+            "result": {
+                "id": "dev_test",
+                "online": False,
+                "status": [{"code": "cur_power", "value": 0}]
+            }
+        }
+        with unittest.mock.patch("app.smart_plug_providers.tuya_local.tinytuya.Cloud", return_value=mock_cloud), \
+             unittest.mock.patch.dict("os.environ", {"TUYA_ACCESS_ID": "mock_id", "TUYA_ACCESS_SECRET": "mock_secret"}):
+            reading = provider._get_telemetry_cloud_fallback("dev_test")
+            self.assertIsNone(reading, "Unplugged/offline device in Tuya Cloud must return None")
+
+    def test_cloud_fallback_ignores_stale_device_updates(self):
+        """Tuya cloud fallback must return None when last update is older than 300 seconds."""
+        provider = TuyaLocalProvider()
+        mock_cloud = unittest.mock.MagicMock()
+        mock_cloud._tuyaplatform.return_value = {
+            "success": True,
+            "result": {
+                "id": "dev_test",
+                "online": True,
+                "update_time": time.time() - 600,
+                "status": [{"code": "cur_power", "value": 0}]
+            }
+        }
+        with unittest.mock.patch("app.smart_plug_providers.tuya_local.tinytuya.Cloud", return_value=mock_cloud), \
+             unittest.mock.patch.dict("os.environ", {"TUYA_ACCESS_ID": "mock_id", "TUYA_ACCESS_SECRET": "mock_secret"}):
+            reading = provider._get_telemetry_cloud_fallback("dev_test")
+            self.assertIsNone(reading, "Stale device update in Tuya Cloud must return None")
 
 if __name__ == "__main__":
     unittest.main()

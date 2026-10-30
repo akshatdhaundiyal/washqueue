@@ -25,8 +25,8 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - ADMIN_PIN=${ADMIN_PIN:-1234}
-      - TELEMETRY_POLL_INTERVAL=${TELEMETRY_POLL_INTERVAL:-10}
+      - ADMIN_PIN=${ADMIN_PIN:-}
+      - TELEMETRY_POLL_INTERVAL=${TELEMETRY_POLL_INTERVAL:-2}
       - WATCHFILES_FORCE_POLLING=true
     volumes:
       - ./backend:/app

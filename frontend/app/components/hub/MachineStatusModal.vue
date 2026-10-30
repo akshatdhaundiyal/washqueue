@@ -12,7 +12,8 @@ import {
   Plus,
   ArrowRight,
   LogOut,
-  Bell
+  Bell,
+  PowerOff
 } from 'lucide-vue-next'
 
 const props = defineProps({
@@ -107,6 +108,8 @@ const estimatedFinishTime = computed(() => {
           'absolute top-0 left-0 right-0 h-1.5',
           isMyMachine
             ? 'bg-sky-500'
+            : machine.status === 'offline'
+            ? 'bg-slate-400 dark:bg-slate-600'
             : machine.status === 'available'
             ? 'bg-emerald-500'
             : machine.status === 'uncollected'
@@ -123,6 +126,8 @@ const estimatedFinishTime = computed(() => {
               'w-11 h-11 rounded-2xl flex items-center justify-center',
               isMyMachine
                 ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                : machine.status === 'offline'
+                ? 'bg-slate-500/10 text-slate-400 dark:text-slate-500 border border-slate-500/20'
                 : machine.status === 'uncollected'
                 ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
                 : machine.status === 'in-use'
@@ -130,7 +135,8 @@ const estimatedFinishTime = computed(() => {
                 : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
             ]"
           >
-            <Clock v-if="machine.status === 'uncollected'" class="w-5 h-5 text-amber-500" />
+            <PowerOff v-if="machine.status === 'offline'" class="w-5 h-5 text-slate-400 dark:text-slate-500" />
+            <Clock v-else-if="machine.status === 'uncollected'" class="w-5 h-5 text-amber-500" />
             <Disc v-else :class="['w-5 h-5', machine.status === 'in-use' ? 'animate-spin text-sky-500' : '']" />
           </div>
           <div>
@@ -185,8 +191,14 @@ const estimatedFinishTime = computed(() => {
             </span>
           </div>
 
+          <!-- Offline State -->
+          <div v-if="machine.status === 'offline'" class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
+            <PowerOff class="w-4 h-4 shrink-0 text-slate-400" />
+            <span>Smart plug is unplugged or offline. This appliance is unavailable for booking.</span>
+          </div>
+
           <!-- Progress Bar & Elapsed/Remaining Metrics -->
-          <div v-if="machine.status === 'in-use'" class="space-y-2">
+          <div v-else-if="machine.status === 'in-use'" class="space-y-2">
             <div class="w-full bg-slate-200 dark:bg-slate-700 h-2.5 rounded-full overflow-hidden">
               <div
                 class="bg-gradient-to-r from-sky-500 to-indigo-500 h-full rounded-full transition-all duration-500"
@@ -195,8 +207,8 @@ const estimatedFinishTime = computed(() => {
             </div>
             <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 font-mono tabular-nums flex-wrap gap-1">
               <span>
-                {{ machine.runningMinutes }}m elapsed
-                <template v-if="startedAtFormatted"> (Started {{ startedAtFormatted }})</template>
+                {{ machine.isOn ? `${machine.runningMinutes}m elapsed` : 'Waiting to start' }}
+                <template v-if="startedAtFormatted"> (Booked {{ startedAtFormatted }})</template>
               </span>
               <span class="text-emerald-600 dark:text-emerald-400 font-bold">
                 ~{{ machine.remainingMinutes || 30 }}m left (Ready ~{{ estimatedFinishTime }})
@@ -271,9 +283,17 @@ const estimatedFinishTime = computed(() => {
 
         <!-- 3. Primary Action Buttons -->
         <div class="space-y-2.5 pt-1">
+          <!-- Offline Notice -->
+          <div
+            v-if="machine.status === 'offline'"
+            class="w-full py-3.5 px-5 rounded-2xl text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2"
+          >
+            <PowerOff class="w-4 h-4" /> Appliance Offline (Smart Plug Unplugged)
+          </div>
+
           <!-- Available -> Claim -->
           <button
-            v-if="machine.status === 'available'"
+            v-else-if="machine.status === 'available'"
             @click="emit('claim', machine)"
             class="w-full py-3.5 px-5 rounded-2xl text-xs sm:text-sm font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-md hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2"
           >

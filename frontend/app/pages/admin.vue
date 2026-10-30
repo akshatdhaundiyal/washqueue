@@ -28,9 +28,31 @@ import PowerGraphModal from '~/components/admin/PowerGraphModal.vue'
 import PlugFormModal from '~/components/admin/PlugFormModal.vue'
 import ThresholdTunerModal from '~/components/admin/ThresholdTunerModal.vue'
 import AdminToastStack from '~/components/admin/AdminToastStack.vue'
+import SetupWizardModal from '~/components/admin/settings/SetupWizardModal.vue'
 
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBaseUrl
+
+// First-Run Database Setup State
+const isSetupRequired = ref(false)
+const checkSetupStatus = async () => {
+  try {
+    const res = await $fetch(`${apiBase}/api/system/setup-status`)
+    if (res.setup_required) {
+      isSetupRequired.value = true
+    }
+  } catch (err) {
+    // Ignore setup status check errors
+  }
+}
+
+const handleSetupComplete = async (data) => {
+  isSetupRequired.value = false
+  inputPin.value = data.admin_pin
+  await verifyPin(data.admin_pin)
+  await fetchAvailableHostels(apiBase)
+  await fetchBranding(apiBase)
+}
 
 // Global Theme State (Defaults to Light Mode)
 const { isDark: darkMode, toggleTheme, setTheme } = useAppTheme()
@@ -247,7 +269,8 @@ const averageVoltage = computed(() => {
 })
 
 // Auto-refresh interval
-onMounted(() => {
+onMounted(async () => {
+  await checkSetupStatus()
   const savedPin = sessionStorage.getItem('admin_pin')
   if (savedPin) {
     inputPin.value = savedPin
@@ -443,12 +466,16 @@ const forceClearMachine = async (machineId) => {
 }
 
 // Machine Fleet Management (Create & Delete)
+const { availableHostels, fetchAvailableHostels, selectedHostelId } = useHostelBranding()
 const isAddMachineModalOpen = ref(false)
 const newMachineName = ref('')
+const newMachineHostelId = ref('')
 const isSubmittingMachine = ref(false)
 
-const openAddMachineModal = () => {
+const openAddMachineModal = async () => {
   newMachineName.value = ''
+  await fetchAvailableHostels(apiBase)
+  newMachineHostelId.value = selectedHostelId.value || availableHostels.value[0]?.id || ''
   isAddMachineModalOpen.value = true
 }
 
@@ -460,7 +487,11 @@ const saveNewMachine = async () => {
     await $fetch(`${apiBase}/api/machines`, {
       method: 'POST',
       headers,
-      body: { name: newMachineName.value.trim(), status: 'available' }
+      body: {
+        name: newMachineName.value.trim(),
+        status: 'available',
+        hostel_id: newMachineHostelId.value || undefined
+      }
     })
     addToast(`Machine "${newMachineName.value.trim()}" created successfully!`, 'success')
     isAddMachineModalOpen.value = false
@@ -974,6 +1005,20 @@ const exportQueryResults = () => {
             />
           </div>
 
+          <div>
+            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">Assigned Hostel Hall</label>
+            <select
+              v-model="newMachineHostelId"
+              required
+              class="w-full rounded-xl p-2.5 border focus:outline-none focus:border-emerald-500 cursor-pointer"
+              :class="darkMode ? 'bg-[#0a0e17] border-white/10 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'"
+            >
+              <option v-for="h in availableHostels" :key="h.id" :value="h.id">
+                {{ h.name }} ({{ h.code }})
+              </option>
+            </select>
+          </div>
+
           <div class="flex justify-end gap-2 pt-2">
             <button 
               type="button" 
@@ -997,6 +1042,14 @@ const exportQueryResults = () => {
 
     <!-- TOAST NOTIFICATIONS FLOATING STACK -->
     <AdminToastStack :toasts="toasts" />
+
+    <!-- FIRST-RUN DATABASE SETUP WIZARD -->
+    <SetupWizardModal
+      :is-open="isSetupRequired"
+      :dark-mode="darkMode"
+      :api-base="apiBase"
+      @setup-complete="handleSetupComplete"
+    />
   </div>
 </template>
 

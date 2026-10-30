@@ -196,7 +196,7 @@ class TuyaSyncService:
                         mac_address=norm_mac,
                         device_id=dev_id,
                         local_key=dev_key,
-                        ip_address=dev.get("ip") or os.getenv("TUYA_DEVICE_IP", "127.0.0.1"),
+                        ip_address=dev.get("ip") or "127.0.0.1",
                         provider="tuya_local",
                         protocol_version="3.3",
                         is_online=True
@@ -218,63 +218,4 @@ class TuyaSyncService:
                         updated_plugs.append(plug)
 
         await db.commit()
-
-        # 4. Sync .env for backwards compatibility if we have at least one plug
-        if existing_plugs:
-            primary_plug = existing_plugs[0]
-            cls.update_env_file(
-                device_id=primary_plug.device_id,
-                local_key=primary_plug.local_key,
-                device_ip=primary_plug.ip_address,
-                mac_address=primary_plug.mac_address
-            )
-
         return existing_plugs
-
-    @classmethod
-    def update_env_file(
-        cls,
-        device_id: Optional[str] = None,
-        local_key: Optional[str] = None,
-        device_ip: Optional[str] = None,
-        mac_address: Optional[str] = None,
-        env_path: Optional[str] = None
-    ):
-        """
-        Safely updates the local .env file with current smart plug credentials.
-        """
-        if not env_path:
-            env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
-
-        if not os.path.exists(env_path):
-            logger.warning(f".env file not found at {env_path}")
-            return
-
-        try:
-            with open(env_path, "r", encoding="utf-8") as f:
-                content = f.read()
-
-            updates = {}
-            if device_id:
-                updates["TUYA_DEVICE_ID"] = device_id
-            if local_key:
-                updates["TUYA_LOCAL_KEY"] = local_key
-            if device_ip and not device_ip.startswith("127.0."):
-                updates["TUYA_DEVICE_IP"] = device_ip
-            if mac_address:
-                updates["TUYA_DEVICE_MAC"] = mac_address
-
-            for key, val in updates.items():
-                pattern = rf"^{key}=.*$"
-                replacement = f"{key}={val}"
-                if re.search(pattern, content, flags=re.MULTILINE):
-                    content = re.sub(pattern, replacement, content, flags=re.MULTILINE)
-                else:
-                    content += f"\n{replacement}"
-
-            with open(env_path, "w", encoding="utf-8") as f:
-                f.write(content)
-
-            logger.info(f"Updated .env credentials for Tuya smart plug at {env_path}")
-        except Exception as e:
-            logger.error(f"Failed to update .env file: {e}")

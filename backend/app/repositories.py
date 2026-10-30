@@ -11,10 +11,11 @@ except ImportError:
 
 class MachineRepository:
     @staticmethod
-    async def get_all(db: AsyncSession) -> List[Machine]:
-        result = await db.execute(
-            select(Machine).order_by(Machine.name)
-        )
+    async def get_all(db: AsyncSession, hostel_id: Optional[str] = None) -> List[Machine]:
+        stmt = select(Machine).order_by(Machine.name)
+        if hostel_id:
+            stmt = stmt.where(Machine.hostel_id == hostel_id)
+        result = await db.execute(stmt)
         return list(result.scalars().all())
 
     @staticmethod
@@ -34,8 +35,8 @@ class MachineRepository:
         return await MachineRepository.get_by_id(db, machine_id)
 
     @staticmethod
-    async def create(db: AsyncSession, name: str, status: str = "available") -> Machine:
-        machine = Machine(name=name, status=status)
+    async def create(db: AsyncSession, name: str, status: str = "available", hostel_id: Optional[str] = None) -> Machine:
+        machine = Machine(name=name, status=status, hostel_id=hostel_id)
         db.add(machine)
         await db.flush()
         return machine

@@ -17,21 +17,37 @@ def get_lan_ip() -> str:
     """Auto-detect the primary local IP address of this machine."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        # Doesn't actually send traffic, just queries the OS routing table
-        s.connect(("8.8.8.8", 80))
+        # Queries routing table locally without external DNS dependency
+        s.connect(("10.255.255.255", 1))
         ip = s.getsockname()[0]
     except Exception:
-        ip = "127.0.0.1"
+        try:
+            ip = socket.gethostbyname(socket.gethostname())
+        except Exception:
+            ip = "127.0.0.1"
     finally:
         s.close()
     return ip
 
-def get_secret_key() -> str:
-    """Returns the secret key used for HMAC signing (derived from admin PIN / salt)."""
-    base_secret = getattr(settings, "secret_key", None) or settings.admin_pin or "washqueue-secret-salt-2026"
-    return hashlib.sha256(base_secret.encode()).hexdigest()
+_cached_secret = None
 
-def generate_registration_token(hostel_id: str = "block-b", ttl_seconds: int = 60) -> Dict[str, Any]:
+def get_secret_key() -> str:
+    """Returns the secret key used for HMAC signing."""
+    global _cached_secret
+    if _cached_secret:
+        return _cached_secret
+
+    base_secret = getattr(settings, "secret_key", None)
+    if not base_secret:
+        # Use a persistent random local secret or fallback
+        import secrets
+        _cached_secret = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
+        return _cached_secret
+
+    _cached_secret = hashlib.sha256(base_secret.encode()).hexdigest()
+    return _cached_secret
+
+def generate_registration_token(hostel_id: str, ttl_seconds: int = 60) -> Dict[str, Any]:
     """
     Generates a cryptographically signed HMAC registration token with a rotation TTL.
     """

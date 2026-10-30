@@ -218,16 +218,20 @@ This document outlines the milestones and key checkpoints for developing, valida
 - [x] Build "Hostel Desk QR Required" guidance view on `/login` preventing unverified signups while allowing existing residents to log in normally.
 - [x] Display active 5-minute grace countdown timer and emerald "Hostel Desk Scan Verified" badge on student registration form.
 
-## Milestone 29: Student Registration Request & Administrator Approval Workflow
-- [x] Extend `User` model with `phone: str | None`, `status: str` (`"pending"` | `"approved"` | `"rejected"`), and `approved_at: datetime | None`.
-- [x] Implement dynamic column migration `migrate_user_columns()` in `backend/app/main.py` for automated schema upgrading without data loss.
-- [x] Enforce `status = "pending"` upon student registration in `POST /api/auth/register`.
-- [x] Block sign-in attempts in `POST /api/auth/login` with HTTP 403 Forbidden for unapproved accounts with clear guidance messages.
-- [x] Implement administrative approval endpoints in `routers/admin.py`: `GET /api/admin/pending-registrations`, `POST /api/admin/registrations/{id}/approve`, and `POST /api/admin/registrations/{id}/reject`.
-- [x] Build live `PENDING_REGISTRATION_REQUESTS` queue card in Operator Console (`UsersSettingsTab.vue`) showing applicant name, room, mobile, and localized submission timestamp with 1-click Approve and Reject buttons.
-- [x] Add status column with styled pill badges (`APPROVED`, `PENDING`, `REJECTED`) in the registered resident accounts table.
-- [x] Implement confirmation screen on student login portal with guidance to await administrative approval.
-- [x] Verify approval flow end-to-end via automated integration script and visual browser recording.
+## Milestone 30: 100% Database-Driven Architecture & Decoupled Credentials
+- [x] Decouple hardware smart plug credentials (`device_id`, `local_key`, `ip_address`, `mac_address`) from `.env` and `backend/.env`.
+- [x] Establish the SQLite `smart_plugs` table as the sole single source of truth for all appliance plugs.
+- [x] Transition admin security PIN to salted hashing (`PBKDF2-HMAC-SHA256`) in the database `system_settings` table.
+- [x] Create git-ignored local credentials reference document (`docs/hardware_credentials_reference.md`) and sanitized template (`docs/hardware_credentials_reference.example.md`).
+- [x] Enhance diagnostic CLI tools (`read_plug.py`, `record_telemetry.py`) to auto-resolve plug credentials from the database when environment variables are omitted.
+
+## Milestone 31: Adaptive Polling & Microcontroller Resilience Engine
+- [x] Conduct deep research on Tuya 16A smart plug SoC (Beken/Realtek/ESP8266) lwIP stack constraints (single TCP socket on port 6668, `TIME_WAIT` socket exhaustion, Watchdog Timer reboots).
+- [x] Decode Tuya `fault` bitmap DP (`fault: 1` = `ov_cr` Over-Current Protection Trip).
+- [x] Implement adaptive dual-tier polling in `telemetry_service.py`: 10-second cadence for active wash cycles (`in_use`), 30-second cadence for idle/standby machines.
+- [x] Implement progressive exponential failure backoff in `tuya_local.py` (30s -> 60s -> 120s -> 240s) on socket error (Error 905 / `ERR_OFFLINE`).
+- [x] Route telemetry smoothly to Tuya Cloud OpenAPI fallback during local cooldown with log throttling to `DEBUG`.
+- [x] Author durable engineering solution note in `docs/solutions/2026-10-30-tuya-socket-resilience-and-polling-cadence.md`.
 
 
 

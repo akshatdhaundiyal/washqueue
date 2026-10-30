@@ -1,5 +1,5 @@
 <script setup>
-import { Disc, Clock, Check, Plus, Zap, Waves, Sparkles } from 'lucide-vue-next'
+import { Disc, Clock, Check, Plus, Zap, Waves, Sparkles, PowerOff } from 'lucide-vue-next'
 
 const props = defineProps({
   machine: {
@@ -28,6 +28,10 @@ const emit = defineEmits(['claim', 'buzz', 'select'])
         ? darkMode
           ? 'bg-[#151921] border-sky-500/50 ring-1 ring-sky-500/20 shadow-lg'
           : 'bg-white border-sky-300 shadow-xs ring-1 ring-sky-100'
+        : machine.status === 'offline'
+        ? darkMode
+          ? 'bg-[#151921] border-slate-800/80 opacity-75'
+          : 'bg-slate-50/80 border-slate-200 opacity-80'
         : machine.status === 'uncollected'
         ? darkMode
           ? 'bg-[#151921] border-amber-500/50 shadow-sm'
@@ -46,6 +50,8 @@ const emit = defineEmits(['claim', 'buzz', 'select'])
               'w-11 h-11 rounded-2xl flex items-center justify-center',
               isMyMachine
                 ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                : machine.status === 'offline'
+                ? 'bg-slate-500/10 text-slate-400 dark:text-slate-500 border border-slate-500/20'
                 : machine.status === 'uncollected'
                 ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
                 : machine.status === 'in-use'
@@ -53,7 +59,8 @@ const emit = defineEmits(['claim', 'buzz', 'select'])
                 : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
             ]"
           >
-            <Clock v-if="machine.status === 'uncollected'" class="w-5 h-5 text-amber-600 dark:text-amber-400" />
+            <PowerOff v-if="machine.status === 'offline'" class="w-5 h-5 text-slate-400 dark:text-slate-500" />
+            <Clock v-else-if="machine.status === 'uncollected'" class="w-5 h-5 text-amber-600 dark:text-amber-400" />
             <Disc v-else :class="['w-5 h-5', machine.status === 'in-use' ? 'animate-spin text-sky-600 dark:text-sky-400' : '']" />
           </div>
           <div>
@@ -77,6 +84,8 @@ const emit = defineEmits(['claim', 'buzz', 'select'])
               'text-[10px] font-bold uppercase px-2.5 py-1 rounded-full tracking-wider font-mono tabular-nums',
               isMyMachine
                 ? 'bg-sky-50 text-sky-700 border border-sky-200/60 dark:bg-sky-500/15 dark:text-sky-400 dark:border-sky-500/20'
+                : machine.status === 'offline'
+                ? 'bg-slate-100 text-slate-500 border border-slate-200/80 dark:bg-slate-800/80 dark:text-slate-400 dark:border-slate-700'
                 : machine.status === 'uncollected'
                 ? 'bg-amber-50 text-amber-700 border border-amber-200/60 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/20'
                 : machine.status === 'in-use'
@@ -85,7 +94,10 @@ const emit = defineEmits(['claim', 'buzz', 'select'])
             ]"
           >
             <template v-if="isMyMachine">
-              {{ machine.runningMinutes }}m ON
+              {{ machine.isOn ? `${machine.runningMinutes}m ON` : 'CLAIMED' }}
+            </template>
+            <template v-else-if="machine.status === 'offline'">
+              OFFLINE
             </template>
             <template v-else-if="machine.status === 'uncollected'">
               DONE ({{ machine.finishedAgoMin }}m)
@@ -102,7 +114,12 @@ const emit = defineEmits(['claim', 'buzz', 'select'])
 
       <!-- Details & Humanized Cycle Stage Display -->
       <div class="my-2.5 text-xs">
-        <div v-if="machine.status === 'available'" class="flex items-center justify-between">
+        <div v-if="machine.status === 'offline'" class="flex items-center justify-between">
+          <p class="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
+            <PowerOff class="w-3.5 h-3.5" /> Smart plug unplugged or offline
+          </p>
+        </div>
+        <div v-else-if="machine.status === 'available'" class="flex items-center justify-between">
           <p class="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1.5">
             <Sparkles class="w-3.5 h-3.5" /> Ready for immediate wash load
           </p>
@@ -119,8 +136,11 @@ const emit = defineEmits(['claim', 'buzz', 'select'])
               ~{{ machine.remainingMinutes || 30 }}m remaining
             </span>
           </div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+          <p v-if="machine.isOn" class="text-[11px] text-slate-500 dark:text-slate-400">
             Running for <span class="font-bold text-slate-800 dark:text-slate-200 font-mono tabular-nums">{{ machine.runningMinutes }} mins</span> (standard cycle ~45m)
+          </p>
+          <p v-else class="text-[11px] text-slate-500 dark:text-slate-400">
+            Booked • Waiting for motor to start
           </p>
         </div>
         <div v-else-if="machine.status === 'uncollected'" class="flex flex-col gap-1">
@@ -148,7 +168,14 @@ const emit = defineEmits(['claim', 'buzz', 'select'])
 
       <!-- Action Buttons (with stop propagation so card tap doesn't fire) -->
       <span
-        v-if="isMyMachine"
+        v-if="machine.status === 'offline'"
+        class="text-xs font-semibold text-slate-400 dark:text-slate-500 flex items-center gap-1 py-1.5"
+      >
+        <PowerOff class="w-3.5 h-3.5" /> Unplugged
+      </span>
+
+      <span
+        v-else-if="isMyMachine"
         class="text-xs font-bold text-sky-600 dark:text-sky-400 flex items-center gap-1"
       >
         <Check class="w-3.5 h-3.5" /> Active on Home

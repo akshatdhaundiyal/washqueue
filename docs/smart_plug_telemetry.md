@@ -20,9 +20,12 @@ This document explains the hardware integration, high-speed telemetry polling, r
                                               └──(Cloud Fallback if Isolated)──> [Tuya Cloud]
 ```
 
-* **2-Second Polling Loop**: The background telemetry worker runs every **2 seconds** (`TELEMETRY_POLL_INTERVAL=2` in `backend/.env`). This matches the hardware refresh rate of the BL0937/HLW8012 power measurement IC and avoids FreeRTOS/lwIP heap exhaustion or watchdog timer resets. Direct local socket queries execute in **~15ms–20ms** with zero cloud quota usage and tag `source="local"`.
+* **Adaptive Dual-Tier Polling**:
+  - **Active Wash Cycle (`in_use`)**: Polled every **10 seconds** (`TELEMETRY_POLL_INTERVAL=10`). WashQueue uses a 120-second soak debounce window (`debounce_seconds = 120`); a 10-second cadence provides 12 distinct sample points during soak pauses, guaranteeing pinpoint state inference without overloading the microcontroller.
+  - **Idle / Standby (`available` or `idle_full`)**: Polled every **30 seconds**. When the appliance is powered off or waiting, rapid polling is completely unnecessary; 30-second heartbeats reduce Wi-Fi duty cycle, prevent internal heating, and conserve MCU memory.
+  - Direct local socket queries execute in **~15ms–20ms** with zero cloud quota usage and tag `source="local"`.
 * **Sub-10ms WebSocket Broadcast**: Whenever a telemetry reading is recorded, the backend broadcasts a `telemetry_update` message over the open WebSocket connection (`/ws`). Connected browser dashboards update immediately without HTTP polling overhead.
-* **Automatic Cloud Fallback**: If the hostel Wi-Fi router has AP/Client Isolation enabled or the local port is occupied by another client, the provider automatically falls back to Tuya Cloud API and tags `source="cloud"`.
+* **Automatic Cloud Fallback & Progressive Backoff**: If the hostel Wi-Fi router has AP/Client Isolation enabled or the local port is occupied, the provider falls back to the Tuya Cloud OpenAPI (`source="cloud"`) and applies progressive failure backoff (30s $\rightarrow$ 60s $\rightarrow$ 120s $\rightarrow$ 240s) to allow the microcontroller's socket stack to cleanly recycle.
 
 ---
 
@@ -41,6 +44,10 @@ Hostel laundry environments frequently encounter situations where a smart plug i
    On Windows developer and server systems with **Tailscale** (`100.127.x.x`), **WSL Hyper-V** (`192.168.144.1`), or **VirtualBox** (`192.168.56.1`), the Windows socket layer frequently assigns route metrics that misdirect outbound packets away from the physical Wi-Fi NIC (`192.168.1.12`).
 5. **DHCP Dynamic IP Drift**:
    When routers reboot or DHCP leases expire, plugs without static IP reservations are reassigned new IP addresses (e.g. from `.15` to `.18`), rendering hardcoded `.env` entries unreachable.
+6. **Watchdog Timer (WDT) Reboots on High-Frequency Polling**:
+   Microcontrollers allocate ~60–80 KB of dynamic heap. Bombarding the plug with TCP queries faster than 10s keeps the CPU at 100% duty cycle, preventing low-power sleep modes and starving FreeRTOS task queues. If the local socket daemon hangs or fails to yield within the scheduling window, the hardware Watchdog Timer (WDT) triggers an unprompted MCU reboot, dropping Wi-Fi temporarily.
+7. **Hardware Fault Reporting Bitmap**:
+   Tuya `cz` category sockets report diagnostic flags via a bitmap DP (`fault`). For instance, `fault: 1` corresponds to Bit 0 (`ov_cr` — Over-Current Trip Protection), which records safety trips without disabling device telemetry.
 
 ---
 
@@ -51,7 +58,7 @@ During our technical design sessions, we evaluated multiple candidate architectu
 ```mermaid
 flowchart TD
     Start([Telemetry Poll / Switch Request]) --> Lock[Acquire per-device asyncio.Lock]
-    Lock --> CheckCooldown{In 15s Collision Cooldown?}
+    Lock --> CheckCooldown{In Cooldown?}
     
     CheckCooldown -- YES --> CloudFallback[Fetch via Tuya Cloud OpenAPI]
     CheckCooldown -- NO --> CheckPool{Persistent Socket in Pool?}
@@ -62,22 +69,23 @@ flowchart TD
     FastProbe --> QueryResult{Socket Success?}
     FullConnect --> QueryResult
     
-    QueryResult -- SUCCESS --> UpdateState[Reset Failures = 0, source='local']
+    QueryResult -- SUCCESS --> UpdateState[Reset Failures = 0, source='local', is_online=True]
     QueryResult -- FAILURE / TIMEOUT --> ResetSock[Close Socket & Evict from Pool]
     
-    ResetSock --> TriggerCooldown[Start 15s Cooldown]
+    ResetSock --> TriggerCooldown[Start Progressive Cooldown]
     TriggerCooldown --> CloudFallback
     
-    CloudFallback --> CloudResult{Cloud Success?}
-    CloudResult -- SUCCESS --> UpdateCloudState[consecutive_failures = 0, source='cloud']
-    CloudResult -- FAILED --> IncFailures[consecutive_failures += 1]
+    CloudFallback --> CheckCloudOnline{Cloud Online & Fresh?}
+    CheckCloudOnline -- YES --> UpdateCloudState[consecutive_failures = 0, source='cloud', is_online=True]
+    CheckCloudOnline -- NO / FAILED --> IncFailures[consecutive_failures += 1]
     
     IncFailures --> CheckGrace{Failures >= 3?}
-    CheckGrace -- YES --> SetOffline[Set is_online = False]
+    CheckGrace -- YES --> SetOffline[Set plug.is_online = False & machine.status = offline]
     CheckGrace -- NO --> KeepState[Keep is_online = True Grace Buffer]
     
-    UpdateState --> BroadcastWS[Broadcast /ws & Commit DB]
-    UpdateCloudState --> BroadcastWS
+    UpdateState --> RecoverMachine[Restore machine.status from offline]
+    UpdateCloudState --> RecoverMachine
+    RecoverMachine --> BroadcastWS[Broadcast /ws & Commit DB]
     SetOffline --> BroadcastWS
     KeepState --> BroadcastWS
 ```
@@ -99,10 +107,16 @@ flowchart TD
 * **Decision**: Require **3 consecutive failed polling ticks** (`consecutive_failures >= 3`) before transitioning `plug.is_online = False` in `washqueue.db` and broadcasting offline over WebSockets. A single successful reading immediately resets `consecutive_failures = 0` and confirms online status.
 * **Trade-Off**: Transient 1–2 missed packets (e.g. during heavy microwave interference or brief sleep delays) are smoothly absorbed without alarming operators, while true power disconnections or unplugs are reliably flagged within 3–9 seconds.
 
-#### Decision 4: Fixed 15-Second Collision Cooldown with Cloud Fallback
-* **Problem**: When a resident opens the Tuya/Smart Life mobile app on the hostel Wi-Fi, the plug refuses local connections. Bombarding the plug with retries every second wastes CPU cycles and generates hundreds of connection refused logs.
-* **Decision**: When a local query fails due to conflict, register a **15-second cooldown** (`_collision_cooldown[device_id] = now + 15.0`). During cooldown, all telemetry and switch commands route immediately to the Tuya Cloud OpenAPI fallback. Once the cooldown expires, the engine performs a single quiet local probe to re-establish the fast local connection.
-* **Trade-Off**: Avoids port hammering, allows the mobile app session to complete smoothly, and maintains uninterrupted telemetry without data holes.
+#### Decision 4: Progressive Exponential Failure Backoff (30s -> 60s -> 120s -> 240s) with Cloud Fallback
+* **Problem**: When a resident opens the Tuya/Smart Life mobile app on the hostel Wi-Fi, or when router AP isolation is enabled, the plug refuses inbound local connections (`Err 905`). A static 15-second retry loop repeatedly hammers the device, spamming warning logs and risking an MCU freeze.
+* **Decision**: Implement progressive failure backoff:
+  - 1st failure: **30s** cooldown.
+  - 2nd failure: **60s** cooldown.
+  - 3rd failure: **120s** cooldown.
+  - 4th+ failure: **240s** cooldown (capped at 300s).
+  - Any successful local reading immediately resets the failure counter to 0.
+  - Repeated failures downgrade logs to `DEBUG`, while the provider seamlessly falls back to Tuya Cloud OpenAPI.
+* **Trade-Off**: Eliminates port hammering, preserves MCU heap, silences log noise, and maintains uninterrupted live telemetry via Tuya Cloud.
 
 #### Decision 5: Per-Device Concurrency Serialization (`asyncio.Lock`)
 * **Problem**: The background polling loop (`poll_all_smart_plugs`) and user-initiated actions (e.g. clicking the switch toggle `/api/smart-plugs/{id}/switch` or triggering a test cycle) run concurrently in FastAPI's asyncio event loop. Two tasks sending packets over port 6668 simultaneously cause packet interleaving, `DecodeError`, or `ERR_CONNECT`.
@@ -121,6 +135,29 @@ flowchart TD
   * If the backend is running, the CLI streams live telemetry from the backend's REST/WebSocket endpoints with zero port 6668 contention.
   * If the backend is stopped, the CLI connects directly via `TuyaLocalProvider` using persistent pooling.
 * **Trade-Off**: Eliminates operator error and guarantees zero port contention during maintenance or data recording.
+
+#### Decision 8: Database-Driven Credentials & Clean `.env` Isolation
+* **Problem**: Storing smart plug device IDs, IPs, local encryption keys, and MAC addresses in `.env` created dual sources of truth, prevented fleet scalability (multiple plugs), and risked accidental secret leakage to git.
+* **Decision**: Completely decoupled device credentials from environment files:
+  * `.env` contains strictly infrastructure settings (`DATABASE_URL`, `TELEMETRY_POLL_INTERVAL`, `TUYA_ACCESS_ID`, `TUYA_ACCESS_SECRET`).
+  * The SQLite `smart_plugs` table is the single source of truth for all plugs.
+  * Local hardware reference records are kept in `docs/hardware_credentials_reference.md` (git-ignored) with a sanitized example template in `docs/hardware_credentials_reference.example.md`.
+* **Trade-Off**: Clean fleet scalability, zero credential leaks, and effortless re-onboarding.
+
+#### Decision 9: Cloud Fallback Online Verification & Stale Telemetry Protection
+* **Problem**: When a smart plug is unplugged or disconnected from the internet, local LAN socket queries fail and fall back to the Tuya Cloud OpenAPI. Calling `cloud.getstatus(device_id)` queries Tuya's DPS cache, which returned cached historical values (`cur_power = 0`, `success = True`) indefinitely even when the physical plug was unplugged (`online: False` in Tuya Cloud's registry). This caused the backend to log fake 0W telemetry readings and keep `is_online = True`.
+* **Decision**: Query Tuya Cloud device metadata via `cloud._tuyaplatform(f"devices/{device_id}", ver="v1.0")` before accepting cloud DPS values. Verify `result.online == True` in the registry and ensure `result.update_time` is fresh (< 300s). If the device is offline or silent in Tuya Cloud, return `None` so the provider marks the reading as an error.
+* **Trade-Off**: Eliminates false-positive online states for unplugged plugs while preserving legitimate cloud fallback when the plug is powered and online in Tuya Cloud.
+
+#### Decision 10: Machine Offline State Machine Propagation & Resident UI Safeguards
+* **Problem**: Even when a smart plug was determined to be offline, `telemetry_service` left the associated machine status as `"available"`. Residents saw unplugged appliances displayed as "Available / Ready for Wash" on mobile cards and could still claim them.
+* **Decision**: Synchronize plug offline transitions across the backend state machine and resident interface:
+  * When `consecutive_failures >= 3` marks `plug.is_online = False`, the associated machine's status immediately transitions to `"offline"`, clearing soak debounces and broadcasting `machine_status_change` with `status: "offline"` over WebSockets.
+  * In `GET /api/machines`, if a mapped plug has `is_online is False`, the effective machine status is returned as `"offline"`.
+  * In `POST /api/machines/{id}/claim`, claiming an appliance with an offline plug or status is rejected with HTTP 400 Bad Request.
+  * In the resident interface (`resident.vue`, `ApplianceCard.vue`, `MachineStatusModal.vue`), offline appliances render with a muted `OFFLINE` badge, `Smart plug unplugged or offline` indicator, and a disabled `Unplugged` button. They are excluded from `freeMachinesCount` and the "Available" filter tab.
+  * When the smart plug is plugged back in and reconnects, `telemetry_service` automatically recovers the machine status to `"available"` (or `"in_use"` if active power draw is detected).
+* **Trade-Off**: Complete consistency between physical appliance power states and user-facing booking availability.
 
 ---
 
