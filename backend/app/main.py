@@ -1,7 +1,7 @@
 import asyncio
 import datetime
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +18,7 @@ try:
     from app.cloud_sync_service import start_cloud_sync_worker
     from app.config import settings
     from app.security import set_admin_pin, verify_admin_pin
+    from app.middleware.auth import require_admin_pin
     from app.schemas import SetupStatusResponse, FirstRunSetupRequest
     from app.models import Machine, User, SmartPlug, Hostel, SystemSetting, Institution, College
 except ImportError:
@@ -33,6 +34,7 @@ except ImportError:
     from .cloud_sync_service import start_cloud_sync_worker
     from .config import settings
     from .security import set_admin_pin, verify_admin_pin
+    from .middleware.auth import require_admin_pin
     from .schemas import SetupStatusResponse, FirstRunSetupRequest
     from .models import Machine, User, SmartPlug, Hostel, SystemSetting, Institution, College
 
@@ -107,7 +109,6 @@ async def lifespan(app: FastAPI):
     pruning_task.cancel()
     cloud_sync_task.cancel()
     await engine.dispose()
-    await engine.dispose()
 
 app = FastAPI(
     title="WashQueue Hostel Laundry Management API",
@@ -119,7 +120,7 @@ app = FastAPI(
 # CORS configurations
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -132,7 +133,7 @@ app.include_router(smart_plugs_router)
 app.include_router(websocket_router)
 app.include_router(bridge_router)
 
-@app.post("/api/scheduler/tick")
+@app.post("/api/scheduler/tick", dependencies=[Depends(require_admin_pin)])
 async def run_scheduler_tick(db: AsyncSession = Depends(get_db)):
     """
     Lightweight background scheduler task endpoint.
@@ -175,17 +176,26 @@ async def get_setup_status(db: AsyncSession = Depends(get_db)):
     )
 
 @app.post("/api/system/setup")
-async def execute_first_run_setup(req: FirstRunSetupRequest, db: AsyncSession = Depends(get_db)):
+async def execute_first_run_setup(req: FirstRunSetupRequest, request: Request, db: AsyncSession = Depends(get_db)):
     """
     Executes first-run initialization on a clean database:
     Configures initial Admin PIN hash, primary institution, and first residence hostel.
     """
     from sqlalchemy import select
+    import hmac
+    token = request.headers.get("X-Setup-Token", "")
+    if settings.setup_token:
+        if not hmac.compare_digest(token.encode(), settings.setup_token.encode()):
+            raise HTTPException(status_code=403, detail="A valid X-Setup-Token is required for first-run setup.")
+    elif not request.client or request.client.host not in ("127.0.0.1", "::1", "localhost"):
+        raise HTTPException(status_code=403, detail="First-run setup is only allowed from the server itself unless SETUP_TOKEN is configured.")
+    if len(req.admin_pin.strip()) < 6:
+        raise HTTPException(status_code=400, detail="Admin PIN must be at least 6 characters.")
+
     pin_row = await db.execute(select(SystemSetting).where(SystemSetting.key == "admin_pin_hash"))
     hostel_row = await db.execute(select(Hostel))
     
     if pin_row.scalar_one_or_none() is not None and hostel_row.scalars().first() is not None:
-        from fastapi import HTTPException
         raise HTTPException(status_code=400, detail="System is already configured and initialized.")
 
     # 1. Set Admin PIN

@@ -180,6 +180,7 @@ class UserResponse(BaseModel):
     college: Optional[str] = None
     hostel: Optional[str] = None
     created_at: datetime
+    token: Optional[str] = None  # session token, only set by login/register
     model_config = ConfigDict(from_attributes=True)
 
 # Smart Plug DTOs

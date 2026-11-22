@@ -139,6 +139,8 @@ const loadCurrentUser = () => {
   }
 }
 
+const authHeaders = (u) => (u?.token ? { Authorization: `Bearer ${u.token}` } : {})
+
 const getCurrentUser = () => {
   return currentUser.value || loadCurrentUser()
 }
@@ -415,6 +417,7 @@ const handleClaimMachine = async (machine) => {
     } else {
       await $fetch(`${apiBase}/api/machines/${machine.id}/claim`, {
         method: 'POST',
+        headers: authHeaders(user),
         body: { user_id: user.id, duration_minutes: 45 }
       })
     }
@@ -478,6 +481,7 @@ const handleReleaseMachine = async () => {
       } else {
         await $fetch(`${apiBase}/api/machines/${machineId}/clear`, {
           method: 'POST',
+          headers: authHeaders(user),
           body: { user_id: user.id }
         })
       }
@@ -506,6 +510,7 @@ const handleSendBuzz = async (machineId, machineName, isUncollected = false) => 
   try {
     await $fetch(`${apiBase}/api/machines/${machineId}/ping`, {
       method: 'POST',
+      headers: authHeaders(user),
       body: { user_id: user?.id, target: 'occupant' }
     })
   } catch (e) {
@@ -534,6 +539,7 @@ const handleJoinQueue = async (machine) => {
   try {
     await $fetch(`${apiBase}/api/machines/${machine.id}/queue/join`, {
       method: 'POST',
+      headers: authHeaders(user),
       body: { user_id: user.id }
     })
     showToast(`Joined waitlist for ${machine.name}! You'll be alerted when free 📋`)
@@ -554,6 +560,7 @@ const handleLeaveQueue = async (machine) => {
   try {
     await $fetch(`${apiBase}/api/machines/${machine.id}/queue/leave`, {
       method: 'POST',
+      headers: authHeaders(user),
       body: { user_id: user.id }
     })
     showToast(`Left waitlist for ${machine.name}.`)

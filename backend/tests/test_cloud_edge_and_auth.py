@@ -16,15 +16,16 @@ async def init_db():
         from app.security import set_admin_pin
         await set_admin_pin("1234", db)
 
-        # Ensure default hostels exist
+        # Ensure the hostels these tests rely on exist (other test files may create others)
         from sqlalchemy import select
-        h_res = await db.execute(select(Hostel))
-        if not h_res.scalars().first():
-            db.add_all([
-                Hostel(id="block-b", name="Block B • Aryabhatta Hall", code="BLOCK-B"),
-                Hostel(id="block-a", name="Block A • Ramanujan Hall", code="BLOCK-A")
-            ])
-            await db.commit()
+        existing = {h.id for h in (await db.execute(select(Hostel))).scalars().all()}
+        for h in (
+            Hostel(id="block-b", name="Block B • Aryabhatta Hall", code="BLOCK-B"),
+            Hostel(id="block-a", name="Block A • Ramanujan Hall", code="BLOCK-A"),
+        ):
+            if h.id not in existing:
+                db.add(h)
+        await db.commit()
 
     yield
 
@@ -64,7 +65,7 @@ async def test_open_registration_and_cross_hostel_collision():
         assert res_b.status_code == 200
         user_b = res_b.json()
         assert user_b["status"] == "approved"
-        assert "Aryabhatta" in user_b["hostel"]
+        assert "Block B" in user_b["hostel"]
 
         # Register resident in Room 301 at Block A (same room number, different hostel)
         res_a = await client.post("/api/auth/register", json={
@@ -76,7 +77,7 @@ async def test_open_registration_and_cross_hostel_collision():
         assert res_a.status_code == 200
         user_a = res_a.json()
         assert user_a["status"] == "approved"
-        assert "Ramanujan" in user_a["hostel"]
+        assert "Block A" in user_a["hostel"]
 
         # Login to Block B with Room 301
         login_b = await client.post("/api/auth/login", json={
@@ -102,7 +103,7 @@ async def test_machines_hostel_scoped():
     machine_name = f"Block A Washer {uuid.uuid4().hex[:6]}"
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         # Create a machine in Block A
-        create_res = await client.post("/api/machines", json={
+        create_res = await client.post("/api/machines", headers={"X-Admin-PIN": "1234"}, json={
             "name": machine_name,
             "status": "available",
             "hostel_id": "block-a"
@@ -147,3 +148,49 @@ async def test_admin_qr_toggle():
         )
         assert unset_res.status_code == 200
         assert unset_res.json()["require_qr_onboarding"] is False
+
+@pytest.mark.asyncio
+async def test_security_blockers():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        # Edge bridge token is not exposed without the admin PIN
+        anon = await client.get("/api/admin/settings")
+        assert anon.status_code == 200 and anon.json()["edge_bridge_token"] is None
+
+        # Machine admin actions and scheduler require the admin PIN
+        assert (await client.post("/api/machines", json={"name": "x"})).status_code == 403
+        assert (await client.delete(f"/api/machines/{uuid.uuid4()}")).status_code == 403
+        assert (await client.post("/api/scheduler/tick")).status_code == 403
+
+        # First-run setup is refused without the setup token
+        setup = await client.post("/api/system/setup", json={
+            "admin_pin": "123456", "institution_name": "X", "hostel_name": "H", "hostel_code": "H1"
+        })
+        assert setup.status_code == 403
+
+        # Register -> token; re-registering the same resident must not overwrite the account
+        body = {"name": "Takeover Test", "room_number": "777", "password": "original-pass", "hostel_id": "block-b"}
+        reg = await client.post("/api/auth/register", json=body)
+        assert reg.status_code == 200 and reg.json()["token"]
+        user, token = reg.json(), reg.json()["token"]
+        again = await client.post("/api/auth/register", json={**body, "password": "attacker-pass"})
+        assert again.status_code == 409
+
+        # Resident actions need a token and must match the user id
+        machine = (await client.post("/api/machines", headers={"X-Admin-PIN": "1234"}, json={"name": f"M{uuid.uuid4().hex[:5]}", "hostel_id": "block-b"})).json()
+        claim_url = f"/api/machines/{machine['id']}/claim"
+        assert (await client.post(claim_url, json={"user_id": user["id"]})).status_code == 401
+        other = {"user_id": str(uuid.uuid4())}
+        assert (await client.post(claim_url, json=other, headers={"Authorization": f"Bearer {token}"})).status_code == 403
+        ok = await client.post(claim_url, json={"user_id": user["id"]}, headers={"Authorization": f"Bearer {token}"})
+        assert ok.status_code == 200
+
+        # Another resident cannot clear it; an unauthenticated caller cannot either
+        assert (await client.post(f"/api/machines/{machine['id']}/clear")).status_code == 401
+        # Only the owner can delete their profile
+        assert (await client.delete(f"/api/auth/profile/{uuid.uuid4()}", headers={"Authorization": f"Bearer {token}"})).status_code == 403
+
+        # Repeated bad PINs are throttled
+        for _ in range(10):
+            await client.post("/api/admin/verify-pin", json={"pin": "wrong"})
+        assert (await client.post("/api/admin/verify-pin", json={"pin": "1234"})).status_code == 429

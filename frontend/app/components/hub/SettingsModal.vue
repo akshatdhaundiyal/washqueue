@@ -66,7 +66,8 @@ const handleDeleteProfile = async () => {
   try {
     if (studentUser.value.id) {
       await $fetch(`${apiBase}/api/auth/profile/${studentUser.value.id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${studentUser.value.token}` }
       })
     }
   } catch (err) {

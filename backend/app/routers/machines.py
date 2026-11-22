@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Header, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 from typing import List, Optional
@@ -20,6 +20,7 @@ try:
     from app.routers.websocket import ws_manager
     from app.routers.bridge import EdgeBridgeManager
     from app.config import settings
+    from app.middleware.auth import require_admin_pin, current_user_id, optional_admin
 except ImportError:
     from ..database import get_db
     from ..schemas import (
@@ -35,8 +36,14 @@ except ImportError:
     from ..routers.websocket import ws_manager
     from ..routers.bridge import EdgeBridgeManager
     from ..config import settings
+    from ..middleware.auth import require_admin_pin, current_user_id, optional_admin
 
 router = APIRouter(prefix="/api/machines", tags=["machines"])
+
+def _must_be(uid: str, user_id) -> None:
+    """The signed-in resident may only act as themselves."""
+    if user_id is not None and str(user_id) != uid:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only act on your own account.")
 
 @router.get("", response_model=List[MachineDetailResponse])
 async def get_machines(
@@ -119,7 +126,7 @@ async def trigger_machine_refresh(
     """Explicit on-demand refresh trigger: probes edge and returns latest state."""
     return await get_machines(hostel_id=hostel_id, refresh=True, db=db)
 
-@router.post("", response_model=MachineResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=MachineResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin_pin)])
 async def create_machine(req: MachineCreate, db: AsyncSession = Depends(get_db)):
     """
     Creates a new machine (e.g. Washer 1, Dryer 1) assigned to a hostel.
@@ -139,7 +146,7 @@ async def create_machine(req: MachineCreate, db: AsyncSession = Depends(get_db))
     return MachineResponse.model_validate(machine)
 
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_admin_pin)])
 async def delete_machine(id: UUID, db: AsyncSession = Depends(get_db)):
     """
     Deletes a machine and unlinks/cascades its bookings and queue entries.
@@ -152,12 +159,13 @@ async def delete_machine(id: UUID, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/{id}/claim", response_model=MachineDetailResponse)
-async def claim_machine(id: UUID, req: ClaimRequest, db: AsyncSession = Depends(get_db)):
+async def claim_machine(id: UUID, req: ClaimRequest, db: AsyncSession = Depends(get_db), uid: str = Depends(current_user_id)):
     """
     Claims an available machine.
     Creates an active booking with estimated_end_at = now + default duration.
     If the claimant was in the queue (e.g. notified), marks their queue entry as expired.
     """
+    _must_be(uid, req.user_id)
     machine = await MachineRepository.get_by_id(db, id)
     if not machine:
         raise HTTPException(status_code=404, detail="Machine not found")
@@ -221,7 +229,7 @@ async def claim_machine(id: UUID, req: ClaimRequest, db: AsyncSession = Depends(
 
 
 @router.post("/{id}/clear", response_model=MachineDetailResponse)
-async def clear_machine(id: UUID, db: AsyncSession = Depends(get_db)):
+async def clear_machine(id: UUID, db: AsyncSession = Depends(get_db), authorization: str = Header(None), is_admin: bool = Depends(optional_admin)):
     """
     Clears the active booking for a machine and sets status to 'available'.
     If waitlisted users exist, shifts the next waiting user to 'notified'.
@@ -230,8 +238,12 @@ async def clear_machine(id: UUID, db: AsyncSession = Depends(get_db)):
     if not machine:
         raise HTTPException(status_code=404, detail="Machine not found")
 
-    # Clear active booking if exists
+    # Only the booking owner (or an admin) may clear a machine
     active_booking = await BookingRepository.get_active_booking(db, id)
+    if not is_admin:
+        uid = await current_user_id(authorization)
+        if active_booking and str(active_booking.user_id) != uid:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the resident using this machine can clear it.")
     if active_booking:
         await BookingRepository.clear_booking(db, active_booking.id)
         
@@ -262,13 +274,14 @@ async def clear_machine(id: UUID, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/{id}/ping")
-async def ping_machine_owner(id: UUID, req: PingRequest, db: AsyncSession = Depends(get_db)):
+async def ping_machine_owner(id: UUID, req: PingRequest, db: AsyncSession = Depends(get_db), uid: str = Depends(current_user_id)):
     """
     Allows a student or queued user to trigger targeted alerts:
     - target='occupant': Notifies the machine occupant to collect clothes.
     - target='admin': Alerts hostel admin operator console regarding unattended load.
     - target='both': Dispatches dual notification.
     """
+    _must_be(uid, req.user_id)
     machine = await MachineRepository.get_by_id(db, id)
     if not machine:
         raise HTTPException(status_code=404, detail="Machine not found")
@@ -326,10 +339,11 @@ async def ping_machine_owner(id: UUID, req: PingRequest, db: AsyncSession = Depe
 
 
 @router.post("/{id}/queue/join", response_model=MachineDetailResponse)
-async def join_queue(id: UUID, req: QueueJoinRequest, db: AsyncSession = Depends(get_db)):
+async def join_queue(id: UUID, req: QueueJoinRequest, db: AsyncSession = Depends(get_db), uid: str = Depends(current_user_id)):
     """
     User joins the virtual queue for a machine.
     """
+    _must_be(uid, req.user_id)
     machine = await MachineRepository.get_by_id(db, id)
     if not machine:
         raise HTTPException(status_code=404, detail="Machine not found")
@@ -360,10 +374,11 @@ async def join_queue(id: UUID, req: QueueJoinRequest, db: AsyncSession = Depends
 
 
 @router.post("/{id}/queue/leave", response_model=MachineDetailResponse)
-async def leave_queue(id: UUID, req: QueueJoinRequest, db: AsyncSession = Depends(get_db)):
+async def leave_queue(id: UUID, req: QueueJoinRequest, db: AsyncSession = Depends(get_db), uid: str = Depends(current_user_id)):
     """
     User leaves the virtual queue for a machine.
     """
+    _must_be(uid, req.user_id)
     machine = await MachineRepository.get_by_id(db, id)
     if not machine:
         raise HTTPException(status_code=404, detail="Machine not found")
@@ -396,7 +411,7 @@ async def leave_queue(id: UUID, req: QueueJoinRequest, db: AsyncSession = Depend
 @router.get("/{id}/power-history", response_model=TelemetryHistoryResponse)
 async def get_machine_power_history(
     id: UUID,
-    hours: int = 4,
+    hours: int = Query(4, ge=1, le=48),
     db: AsyncSession = Depends(get_db)
 ):
     """

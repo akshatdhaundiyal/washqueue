@@ -1,4 +1,5 @@
 import asyncio
+import hmac
 import datetime
 import logging
 from typing import Dict, Any, Optional, List
@@ -161,7 +162,7 @@ async def edge_websocket_endpoint(
     if not expected_token:
         expected_token = settings.edge_bridge_token
 
-    if not expected_token or token != expected_token:
+    if not expected_token or not hmac.compare_digest(token.encode(), expected_token.encode()):
         logger.warning(f"Rejected Edge WebSocket connection for '{hostel_id}': Invalid or unconfigured token.")
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return

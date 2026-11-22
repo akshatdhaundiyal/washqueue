@@ -1,0 +1,32 @@
+# Production deployment: docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+# Put a TLS-terminating reverse proxy (Caddy/nginx) in front of ports 3000 and 8000.
+services:
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:////data/washqueue.db
+      ADMIN_PIN: ${ADMIN_PIN:-}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY}
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      EDGE_BRIDGE_TOKEN: ${EDGE_BRIDGE_TOKEN:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS to the frontend origin}
+      TELEMETRY_POLL_INTERVAL: ${TELEMETRY_POLL_INTERVAL:-10}
+    volumes:
+      - washqueue-data:/data
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        API_BASE_URL: ${API_BASE_URL:?set API_BASE_URL to the public backend URL}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  washqueue-data:

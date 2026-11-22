@@ -42,7 +42,8 @@ const form = ref({
   hostel_name: '',
   hostel_code: '',
   admin_pin: '',
-  confirm_pin: ''
+  confirm_pin: '',
+  setup_token: ''
 })
 
 const timezoneOptions = [
@@ -68,7 +69,7 @@ const canSubmit = computed(() => {
   return (
     canProceedStep1.value &&
     canProceedStep2.value &&
-    form.value.admin_pin.length >= 4 &&
+    form.value.admin_pin.length >= 6 &&
     form.value.admin_pin === form.value.confirm_pin
   )
 })
@@ -116,6 +117,7 @@ const handleSubmitSetup = async () => {
 
     const res = await $fetch(`${props.apiBase}/api/system/setup`, {
       method: 'POST',
+      headers: form.value.setup_token ? { 'X-Setup-Token': form.value.setup_token.trim() } : {},
       body: payload
     })
 
@@ -307,8 +309,20 @@ const handleSubmitSetup = async () => {
               type="password"
               maxlength="16"
               required
-              placeholder="At least 4 digits (e.g. 8492)"
+              placeholder="At least 6 characters"
               class="w-full px-3.5 py-2.5 rounded-xl border text-xs font-mono font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+              :class="darkMode ? 'bg-slate-900 border-slate-700 text-white focus:border-sky-500' : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-sky-500'"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1 text-slate-700 dark:text-slate-300">
+              Setup Token <span class="text-slate-400">(only if the server has SETUP_TOKEN set)</span>
+            </label>
+            <input
+              v-model="form.setup_token"
+              type="password"
+              class="w-full px-3.5 py-2.5 rounded-xl border text-xs font-mono focus:outline-none focus:ring-2 focus:ring-sky-500/20"
               :class="darkMode ? 'bg-slate-900 border-slate-700 text-white focus:border-sky-500' : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-sky-500'"
             />
           </div>

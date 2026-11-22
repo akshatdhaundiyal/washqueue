@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
@@ -8,7 +8,8 @@ from typing import List, Optional
 
 try:
     from app.database import get_db
-    from app.middleware.auth import require_admin_pin
+    from app.middleware.auth import require_admin_pin, optional_admin
+    from app.security import is_rate_limited, record_failure
     from app.config import settings
     from app.qr_service import generate_registration_token, verify_registration_token, get_lan_ip
     from app.models import Hostel, SystemSetting, Institution, College
@@ -28,7 +29,8 @@ try:
     from app.routers.bridge import EdgeBridgeManager
 except ImportError:
     from ..database import get_db
-    from ..middleware.auth import require_admin_pin
+    from ..middleware.auth import require_admin_pin, optional_admin
+    from ..security import is_rate_limited, record_failure
     from ..config import settings
     from ..qr_service import generate_registration_token, verify_registration_token, get_lan_ip
     from ..models import Hostel, SystemSetting, Institution, College
@@ -50,11 +52,15 @@ except ImportError:
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 @router.post("/verify-pin")
-async def verify_admin_pin(req: PinVerifyRequest, db: AsyncSession = Depends(get_db)):
+async def verify_admin_pin(req: PinVerifyRequest, request: Request, db: AsyncSession = Depends(get_db)):
     """Verifies the Admin PIN against the database-backed salted hash."""
+    key = f"pin:{request.client.host if request.client else 'unknown'}"
+    if is_rate_limited(key):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many failed attempts. Try again later.")
     is_valid = await check_admin_pin(req.pin, db)
     if is_valid:
         return {"status": "success", "valid": True, "message": "Admin PIN authenticated successfully."}
+    record_failure(key)
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="Invalid Admin PIN."
@@ -245,8 +251,9 @@ async def execute_database_query(req: DatabaseQueryRequest):
 # ==========================================
 
 @router.get("/settings", response_model=SystemSettingsResponse)
-async def get_admin_system_settings(db: AsyncSession = Depends(get_db)):
-    """Retrieve system timezone, QR onboarding policy, edge status, and clock settings."""
+async def get_admin_system_settings(db: AsyncSession = Depends(get_db), is_admin: bool = Depends(optional_admin)):
+    """Retrieve system timezone, QR onboarding policy, edge status, and clock settings.
+    The edge bridge token and connected-edge details are only included for a valid admin PIN."""
     h_res = await db.execute(select(Hostel).where(Hostel.is_active.is_(True)))
     hostels_count = len(h_res.scalars().all())
     connected = EdgeBridgeManager.get_connected_edges_summary()
@@ -267,10 +274,10 @@ async def get_admin_system_settings(db: AsyncSession = Depends(get_db)):
         default_timezone="Asia/Kolkata",
         server_time_utc=datetime.now(timezone.utc),
         require_qr_onboarding=qr_onboarding,
-        edge_bridge_token=settings.edge_bridge_token,
+        edge_bridge_token=settings.edge_bridge_token if is_admin else None,
         default_hostel_id=default_hostel,
         active_hostels_count=hostels_count,
-        connected_edges=connected,
+        connected_edges=connected if is_admin else [],
         institution_name=inst_name,
         institution_logo=inst_logo,
         hostel_logo=hostel_logo
