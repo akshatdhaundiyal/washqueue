@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 from typing import List, Optional
 import datetime
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 try:
     from app.database import get_db
@@ -12,7 +12,7 @@ try:
         MachineDetailResponse, ClaimRequest, PingRequest, QueueJoinRequest,
         TelemetryHistoryResponse, TelemetryHistoryPoint
     )
-    from app.models import TelemetryReading, Hostel, SystemSetting
+    from app.models import TelemetryReading, Hostel, SystemSetting, Machine
     from app.repositories import (
         MachineRepository, BookingRepository, QueueRepository,
         SmartPlugRepository, TelemetryRepository, UserRepository
@@ -28,7 +28,7 @@ except ImportError:
         MachineDetailResponse, ClaimRequest, PingRequest, QueueJoinRequest,
         TelemetryHistoryResponse, TelemetryHistoryPoint
     )
-    from ..models import TelemetryReading, Hostel, SystemSetting
+    from ..models import TelemetryReading, Hostel, SystemSetting, Machine
     from ..repositories import (
         MachineRepository, BookingRepository, QueueRepository,
         SmartPlugRepository, TelemetryRepository, UserRepository
@@ -202,8 +202,12 @@ async def claim_machine(id: UUID, req: ClaimRequest, db: AsyncSession = Depends(
         if user_waiting:
             await QueueRepository.update_queue_status(db, user_waiting[0].id, "expired")
 
-    # Update machine status to in_use
-    await MachineRepository.update_status(db, id, "in_use")
+    # Atomically flip available -> in_use so two simultaneous claims cannot both win
+    claimed = await db.execute(
+        update(Machine).where(Machine.id == id, Machine.status == "available").values(status="in_use")
+    )
+    if claimed.rowcount != 1:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Machine was just claimed by someone else")
     
     # Read duration dynamically from system settings
     dur_setting = (await db.execute(select(SystemSetting).where(SystemSetting.key == "default_booking_duration_minutes"))).scalar_one_or_none()

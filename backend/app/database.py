@@ -63,31 +63,30 @@ async def init_db_schema():
         await conn.run_sync(Base.metadata.create_all)
 
         def migrate_columns(sync_conn):
-            try:
-                cursor = sync_conn.connection.cursor()
-                cursor.execute("PRAGMA table_info(users)")
-                columns = [row[1] for row in cursor.fetchall()]
-                if columns:
-                    for col in ["university", "college", "hostel", "phone"]:
-                        if col not in columns:
-                            cursor.execute(f"ALTER TABLE users ADD COLUMN {col} VARCHAR")
-                    if "status" not in columns:
-                        cursor.execute("ALTER TABLE users ADD COLUMN status VARCHAR DEFAULT 'approved'")
-                        cursor.execute("UPDATE users SET status = 'approved' WHERE status IS NULL")
-                    if "approved_at" not in columns:
-                        cursor.execute("ALTER TABLE users ADD COLUMN approved_at TIMESTAMP")
+            if sync_conn.dialect.name != "sqlite":
+                return  # PRAGMA-based column backfill only applies to SQLite
+            cursor = sync_conn.connection.cursor()
+            cursor.execute("PRAGMA table_info(users)")
+            columns = [row[1] for row in cursor.fetchall()]
+            if columns:
+                for col in ["university", "college", "hostel", "phone", "password_salt"]:
+                    if col not in columns:
+                        cursor.execute(f"ALTER TABLE users ADD COLUMN {col} VARCHAR")
+                if "status" not in columns:
+                    cursor.execute("ALTER TABLE users ADD COLUMN status VARCHAR DEFAULT 'approved'")
+                    cursor.execute("UPDATE users SET status = 'approved' WHERE status IS NULL")
+                if "approved_at" not in columns:
+                    cursor.execute("ALTER TABLE users ADD COLUMN approved_at TIMESTAMP")
 
-                cursor.execute("PRAGMA table_info(machines)")
-                m_columns = [row[1] for row in cursor.fetchall()]
-                if m_columns and "hostel_id" not in m_columns:
-                    cursor.execute("ALTER TABLE machines ADD COLUMN hostel_id VARCHAR")
+            cursor.execute("PRAGMA table_info(machines)")
+            m_columns = [row[1] for row in cursor.fetchall()]
+            if m_columns and "hostel_id" not in m_columns:
+                cursor.execute("ALTER TABLE machines ADD COLUMN hostel_id VARCHAR")
 
-                cursor.execute("PRAGMA table_info(hostels)")
-                h_columns = [row[1] for row in cursor.fetchall()]
-                if h_columns and "college_id" not in h_columns:
-                    cursor.execute("ALTER TABLE hostels ADD COLUMN college_id VARCHAR")
-            except Exception:
-                pass
+            cursor.execute("PRAGMA table_info(hostels)")
+            h_columns = [row[1] for row in cursor.fetchall()]
+            if h_columns and "college_id" not in h_columns:
+                cursor.execute("ALTER TABLE hostels ADD COLUMN college_id VARCHAR")
 
         await conn.run_sync(migrate_columns)
 

@@ -37,7 +37,7 @@ const fetchPendingUsers = async () => {
   try {
     const config = useRuntimeConfig()
     const apiBase = config.public?.apiBaseUrl || 'http://localhost:8000'
-    const data = await $fetch(`${apiBase}/api/admin/registration-requests`, {
+    const data = await $fetch(`${apiBase}/api/admin/pending-registrations`, {
       headers: { 'X-Admin-PIN': props.adminPin }
     })
     pendingUsers.value = data || []
@@ -54,7 +54,7 @@ const approveUser = async (user) => {
   try {
     const config = useRuntimeConfig()
     const apiBase = config.public?.apiBaseUrl || 'http://localhost:8000'
-    await $fetch(`${apiBase}/api/admin/registration-requests/${user.id}/approve`, {
+    await $fetch(`${apiBase}/api/admin/registrations/${user.id}/approve`, {
       method: 'POST',
       headers: { 'X-Admin-PIN': props.adminPin },
       body: {}
@@ -79,7 +79,7 @@ const rejectUser = async (user) => {
   try {
     const config = useRuntimeConfig()
     const apiBase = config.public?.apiBaseUrl || 'http://localhost:8000'
-    await $fetch(`${apiBase}/api/admin/registration-requests/${user.id}/reject`, {
+    await $fetch(`${apiBase}/api/admin/registrations/${user.id}/reject`, {
       method: 'POST',
       headers: { 'X-Admin-PIN': props.adminPin },
       body: { reason }

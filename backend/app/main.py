@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 
 try:
-    from app.database import engine, Base, get_db
+    from app.database import engine, Base, get_db, init_db_schema
     from app.routers.auth import router as auth_router
     from app.routers.machines import router as machines_router
     from app.routers.admin import router as admin_router
@@ -15,14 +15,13 @@ try:
     from app.routers.bridge import router as bridge_router
     from app.scheduler import check_and_update_overdue_bookings
     from app.telemetry_service import start_telemetry_polling_loop, start_telemetry_pruning_worker
-    from app.cloud_sync_service import start_cloud_sync_worker
     from app.config import settings
     from app.security import set_admin_pin, verify_admin_pin
     from app.middleware.auth import require_admin_pin
     from app.schemas import SetupStatusResponse, FirstRunSetupRequest
     from app.models import Machine, User, SmartPlug, Hostel, SystemSetting, Institution, College
 except ImportError:
-    from .database import engine, Base, get_db
+    from .database import engine, Base, get_db, init_db_schema
     from .routers.auth import router as auth_router
     from .routers.machines import router as machines_router
     from .routers.admin import router as admin_router
@@ -31,7 +30,6 @@ except ImportError:
     from .routers.bridge import router as bridge_router
     from .scheduler import check_and_update_overdue_bookings
     from .telemetry_service import start_telemetry_polling_loop, start_telemetry_pruning_worker
-    from .cloud_sync_service import start_cloud_sync_worker
     from .config import settings
     from .security import set_admin_pin, verify_admin_pin
     from .middleware.auth import require_admin_pin
@@ -40,38 +38,8 @@ except ImportError:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Automatically create database tables if they do not exist
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
-        def migrate_schema_columns(sync_conn):
-            try:
-                cursor = sync_conn.connection.cursor()
-                cursor.execute("PRAGMA table_info(users)")
-                columns = [row[1] for row in cursor.fetchall()]
-                if columns:
-                    for col in ["university", "college", "hostel", "phone", "password_salt"]:
-                        if col not in columns:
-                            cursor.execute(f"ALTER TABLE users ADD COLUMN {col} VARCHAR")
-                    if "status" not in columns:
-                        cursor.execute("ALTER TABLE users ADD COLUMN status VARCHAR DEFAULT 'approved'")
-                        cursor.execute("UPDATE users SET status = 'approved' WHERE status IS NULL")
-                    if "approved_at" not in columns:
-                        cursor.execute("ALTER TABLE users ADD COLUMN approved_at TIMESTAMP")
-
-                cursor.execute("PRAGMA table_info(machines)")
-                m_columns = [row[1] for row in cursor.fetchall()]
-                if m_columns and "hostel_id" not in m_columns:
-                    cursor.execute("ALTER TABLE machines ADD COLUMN hostel_id VARCHAR")
-
-                cursor.execute("PRAGMA table_info(hostels)")
-                h_columns = [row[1] for row in cursor.fetchall()]
-                if h_columns and "college_id" not in h_columns:
-                    cursor.execute("ALTER TABLE hostels ADD COLUMN college_id VARCHAR")
-            except Exception:
-                pass
-
-        await conn.run_sync(migrate_schema_columns)
+    # Create tables and apply the lightweight SQLite column migrations
+    await init_db_schema()
 
     from sqlalchemy import select
     try:
@@ -100,19 +68,15 @@ async def lifespan(app: FastAPI):
     pruning_task = asyncio.create_task(
         start_telemetry_pruning_worker(retention_hours=48, interval_seconds=3600)
     )
-    cloud_sync_task = asyncio.create_task(
-        start_cloud_sync_worker(interval_seconds=15)
-    )
     yield
     # Cancel background tasks and dispose connection pool on shutdown
     telemetry_task.cancel()
     pruning_task.cancel()
-    cloud_sync_task.cancel()
     await engine.dispose()
 
 app = FastAPI(
     title="WashQueue Hostel Laundry Management API",
-    description="Hybrid Edge-Cloud backend with local smart plug telemetry, WebSocket broadcasts, & cloud sync.",
+    description="Hybrid Edge-Cloud backend with local smart plug telemetry, & WebSocket broadcasts.",
     version="2.0.0",
     lifespan=lifespan
 )
@@ -152,12 +116,6 @@ async def run_scheduler_tick(db: AsyncSession = Depends(get_db)):
 async def get_setup_status(db: AsyncSession = Depends(get_db)):
     """Checks whether initial first-run setup is required."""
     from sqlalchemy import select
-    try:
-        from app.database import init_db_schema
-        await init_db_schema()
-    except Exception:
-        pass
-
     pin_row = await db.execute(select(SystemSetting).where(SystemSetting.key == "admin_pin_hash"))
     has_pin = pin_row.scalar_one_or_none() is not None or bool(settings.admin_pin)
 

@@ -15,13 +15,11 @@ try:
     from app.database import async_session
     from app.models import SmartPlug, Machine, TelemetryReading
     from app.websocket_manager import ws_manager
-    from app.cloud_sync_service import CloudSyncService
     import datetime
 except ImportError:
     from database import async_session
     from models import SmartPlug, Machine, TelemetryReading
     from websocket_manager import ws_manager
-    from cloud_sync_service import CloudSyncService
     import datetime
 
 logger = logging.getLogger("washqueue-pulsar")
