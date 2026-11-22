@@ -194,3 +194,29 @@ async def test_security_blockers():
         for _ in range(10):
             await client.post("/api/admin/verify-pin", json={"pin": "wrong"})
         assert (await client.post("/api/admin/verify-pin", json={"pin": "1234"})).status_code == 429
+        from app.security import _failures
+        _failures.clear()  # don't leak the lockout into other tests
+
+@pytest.mark.asyncio
+async def test_db_console_redacts_secrets_and_caps_limit():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        h = {"X-Admin-PIN": "1234"}
+        res = await client.get("/api/admin/database/table-data?table_name=system_settings&limit=100000", headers=h)
+        assert res.status_code == 200 and res.json()["limit"] == 200
+        secrets_rows = [r for r in res.json()["rows"] if r["key"] == "admin_pin_hash"]
+        assert secrets_rows and secrets_rows[0]["value"] == "***"
+        q = await client.post("/api/admin/database/query", headers=h, json={"target": "local", "query": "SELECT hashed_password FROM users"})
+        assert q.status_code == 200 and all(r["hashed_password"] == "***" for r in q.json()["rows"])
+
+@pytest.mark.asyncio
+async def test_machine_list_batches_and_ws_rejects_foreign_origin():
+    from starlette.testclient import TestClient
+    from starlette.websockets import WebSocketDisconnect
+    with TestClient(app) as c:
+        with pytest.raises(WebSocketDisconnect):
+            with c.websocket_connect("/ws", headers={"origin": "http://evil.example"}):
+                pass
+        with c.websocket_connect("/ws", headers={"origin": "http://localhost:3000"}) as ws:
+            assert ws.receive_json()["type"] == "connection_established"
+        assert c.get("/api/machines?hostel_id=block-b").status_code == 200

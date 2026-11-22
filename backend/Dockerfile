@@ -10,7 +10,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock /app/
 
 # Install python dependencies natively using uv sync
-RUN uv sync --frozen --no-cache
+RUN uv sync --frozen --no-cache --no-dev
 
 # Copy application code
 COPY app/ /app/app/
@@ -20,4 +20,4 @@ ENV PYTHONUNBUFFERED=1
 EXPOSE 8000
 
 # Production default; docker-compose.yml overrides this with --reload for development
-CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "--no-dev", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

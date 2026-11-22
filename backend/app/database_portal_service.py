@@ -51,6 +51,18 @@ def _serialize_val(val: Any) -> Any:
         return f"<binary {len(val)} bytes>"
     return val
 
+_SECRET_COLUMNS = {"local_key", "hashed_password", "password_salt"}
+_SECRET_SETTING_KEYS = {"admin_pin_hash", "admin_pin_salt", "edge_bridge_token"}
+MAX_ROWS = 500
+
+def _redact(row: Dict[str, Any]) -> Dict[str, Any]:
+    """Masks credentials so the admin console cannot be used to read secrets."""
+    for col in _SECRET_COLUMNS & row.keys():
+        row[col] = "***"
+    if row.get("key") in _SECRET_SETTING_KEYS and "value" in row:
+        row["value"] = "***"
+    return row
+
 class DatabasePortalService:
     """
     Service for inspecting and executing queries across both Local (SQLite)
@@ -120,6 +132,8 @@ class DatabasePortalService:
         if not re.match(r"^[a-zA-Z0-9_]+$", table_name):
             raise ValueError(f"Invalid table name: '{table_name}'")
 
+        limit = max(1, min(limit, 200))
+        offset = max(0, offset)
         engine, dialect = _get_engine_for_target(target)
 
         async with engine.connect() as conn:
@@ -138,7 +152,7 @@ class DatabasePortalService:
                 row_dict = {}
                 for idx, col in enumerate(columns):
                     row_dict[col] = _serialize_val(r[idx])
-                rows.append(row_dict)
+                rows.append(_redact(row_dict))
 
             return {
                 "target": target,
@@ -181,14 +195,14 @@ class DatabasePortalService:
             execution_time_ms = round((t2 - t1) * 1000, 2)
 
             columns = list(res.keys()) if res.returns_rows else []
-            raw_rows = res.fetchall() if res.returns_rows else []
+            raw_rows = res.fetchmany(MAX_ROWS) if res.returns_rows else []
 
             rows = []
             for r in raw_rows:
                 row_dict = {}
                 for idx, col in enumerate(columns):
                     row_dict[col] = _serialize_val(r[idx])
-                rows.append(row_dict)
+                rows.append(_redact(row_dict))
 
             return {
                 "target": target,

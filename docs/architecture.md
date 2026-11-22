@@ -145,7 +145,7 @@ graph TD
 ### 3. Event-Driven Cloud Sync & Offline Replay
 1. Whenever a machine status changes or an owner is pinged, the Edge server queues a cloud sync event.
 2. If online, event is immediately synced to Cloud DB for remote phone access.
-3. If hostel internet goes down, event is buffered in `cloud_sync_queue`.
+3. Cloud mirroring is not implemented yet (the earlier in-memory stub was removed).
 4. When internet recovers, offline events are automatically replayed in background.
 
 ### 4. Institutional Branding & Reusable SVG Architecture

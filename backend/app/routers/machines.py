@@ -12,7 +12,7 @@ try:
         MachineDetailResponse, ClaimRequest, PingRequest, QueueJoinRequest,
         TelemetryHistoryResponse, TelemetryHistoryPoint
     )
-    from app.models import TelemetryReading, Hostel, SystemSetting, Machine
+    from app.models import TelemetryReading, Hostel, SystemSetting, Machine, Booking, Queue, SmartPlug
     from app.repositories import (
         MachineRepository, BookingRepository, QueueRepository,
         SmartPlugRepository, TelemetryRepository, UserRepository
@@ -28,7 +28,7 @@ except ImportError:
         MachineDetailResponse, ClaimRequest, PingRequest, QueueJoinRequest,
         TelemetryHistoryResponse, TelemetryHistoryPoint
     )
-    from ..models import TelemetryReading, Hostel, SystemSetting, Machine
+    from ..models import TelemetryReading, Hostel, SystemSetting, Machine, Booking, Queue, SmartPlug
     from ..repositories import (
         MachineRepository, BookingRepository, QueueRepository,
         SmartPlugRepository, TelemetryRepository, UserRepository
@@ -81,10 +81,30 @@ async def get_machines(
     last_synced = cached_snap.get("updated_at") if cached_snap else None
 
     response = []
+    # Fetch bookings, queues and plugs for all machines in three queries (not per machine)
+    ids = [m.id for m in machines]
+    bookings_by_machine = {}
+    queues_by_machine = {}
+    plugs_by_machine = {}
+    if ids:
+        b_rows = await db.execute(
+            select(Booking).where(Booking.machine_id.in_(ids), Booking.cleared_at.is_(None)).order_by(Booking.started_at.asc())
+        )
+        for b in b_rows.scalars():
+            bookings_by_machine[b.machine_id] = b  # latest started_at wins
+        q_rows = await db.execute(
+            select(Queue).where(Queue.machine_id.in_(ids), Queue.status.in_(["waiting", "notified"]))
+            .order_by(Queue.position.asc(), Queue.joined_at.asc())
+        )
+        for q in q_rows.scalars():
+            queues_by_machine.setdefault(q.machine_id, []).append(q)
+        p_rows = await db.execute(select(SmartPlug).where(SmartPlug.machine_id.in_(ids)))
+        plugs_by_machine = {p.machine_id: p for p in p_rows.scalars()}
+
     for machine in machines:
-        active_booking = await BookingRepository.get_active_booking(db, machine.id)
-        queue = await QueueRepository.get_active_queue(db, machine.id)
-        plug = await SmartPlugRepository.get_by_machine_id(db, machine.id)
+        active_booking = bookings_by_machine.get(machine.id)
+        queue = queues_by_machine.get(machine.id, [])
+        plug = plugs_by_machine.get(machine.id)
         
         booking_data = BookingResponse.model_validate(active_booking) if active_booking else None
         queue_data = [QueueResponse.model_validate(q) for q in queue]
