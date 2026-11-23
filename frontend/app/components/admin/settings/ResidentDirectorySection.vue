@@ -6,6 +6,10 @@ import {
 } from 'lucide-vue-next'
 
 const props = defineProps({
+  adminPin: {
+    type: String,
+    default: ''
+  },
   users: {
     type: Array,
     default: () => []
@@ -23,6 +27,23 @@ const props = defineProps({
 const emit = defineEmits(['refresh-users'])
 
 const userSearchQuery = ref('')
+
+const resetPassword = async (user) => {
+  const newPassword = window.prompt(`New password for ${user.name} (min 6 characters):`)
+  if (!newPassword) return
+  try {
+    const config = useRuntimeConfig()
+    const apiBase = config.public?.apiBaseUrl || 'http://localhost:8000'
+    await $fetch(`${apiBase}/api/admin/users/${user.id}/reset-password`, {
+      method: 'POST',
+      headers: { 'X-Admin-PIN': props.adminPin },
+      body: { new_password: newPassword }
+    })
+    window.alert(`Password reset for ${user.name}. Share the new password with them in person.`)
+  } catch (err) {
+    window.alert(err?.data?.detail || 'Failed to reset password.')
+  }
+}
 
 const filteredUsers = computed(() => {
   if (!userSearchQuery.value.trim()) return props.users
@@ -91,6 +112,7 @@ const filteredUsers = computed(() => {
             <th class="px-4 py-3">Email Address</th>
             <th class="px-4 py-3">Status</th>
             <th class="px-4 py-3">System Role</th>
+            <th class="px-4 py-3">Password</th>
             <th class="px-4 py-3 text-right">User ID</th>
           </tr>
         </thead>
@@ -140,12 +162,21 @@ const filteredUsers = computed(() => {
                 {{ user.role || 'student' }}
               </span>
             </td>
+            <td class="px-4 py-3">
+              <button
+                v-if="user.role !== 'admin'"
+                @click="resetPassword(user)"
+                class="px-2 py-0.5 rounded-lg text-[10px] font-bold border cursor-pointer border-sky-500/30 text-sky-500 hover:bg-sky-500/10"
+              >
+                Reset
+              </button>
+            </td>
             <td class="px-4 py-3 text-right text-[10px] font-mono" :class="darkMode ? 'text-slate-500' : 'text-slate-400'">
               {{ user.id.slice(0, 8) }}...
             </td>
           </tr>
           <tr v-if="filteredUsers.length === 0">
-            <td colspan="7" class="py-8 text-center text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+            <td colspan="8" class="py-8 text-center text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
               No residents matching search query "{{ userSearchQuery }}".
             </td>
           </tr>

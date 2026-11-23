@@ -8,10 +8,7 @@ from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-try:
-    import tinytuya
-except ImportError:
-    tinytuya = None
+import tinytuya
 
 from app.models import SmartPlug
 from app.config import settings

@@ -210,13 +210,49 @@ async def test_db_console_redacts_secrets_and_caps_limit():
         assert q.status_code == 200 and all(r["hashed_password"] == "***" for r in q.json()["rows"])
 
 @pytest.mark.asyncio
-async def test_machine_list_batches_and_ws_rejects_foreign_origin():
+async def test_ws_requires_origin_and_auth():
     from starlette.testclient import TestClient
     from starlette.websockets import WebSocketDisconnect
+    from app.security import create_user_token
     with TestClient(app) as c:
+        # Foreign browser origin is refused outright
         with pytest.raises(WebSocketDisconnect):
             with c.websocket_connect("/ws", headers={"origin": "http://evil.example"}):
                 pass
+        # No credentials -> closed
         with c.websocket_connect("/ws", headers={"origin": "http://localhost:3000"}) as ws:
-            assert ws.receive_json()["type"] == "connection_established"
+            ws.send_json({})
+            with pytest.raises(WebSocketDisconnect):
+                ws.receive_json()
+        # Resident token and admin PIN are both accepted
+        for auth in ({"token": create_user_token(uuid.uuid4())}, {"admin_pin": "1234"}):
+            with c.websocket_connect("/ws", headers={"origin": "http://localhost:3000"}) as ws:
+                ws.send_json(auth)
+                assert ws.receive_json()["type"] == "connection_established"
         assert c.get("/api/machines?hostel_id=block-b").status_code == 200
+
+@pytest.mark.asyncio
+async def test_admin_reset_password_and_queue_single_entry():
+    transport = ASGITransport(app=app)
+    admin = {"X-Admin-PIN": "1234"}
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        reg = (await client.post("/api/auth/register", json={
+            "name": f"Reset Me {uuid.uuid4().hex[:6]}", "room_number": "R9", "password": "old-password", "hostel_id": "block-b"
+        })).json()
+        # Admin-only, minimum length, then the new password works and the old one does not
+        assert (await client.post(f"/api/admin/users/{reg['id']}/reset-password", json={"new_password": "newpass1"})).status_code == 403
+        assert (await client.post(f"/api/admin/users/{reg['id']}/reset-password", headers=admin, json={"new_password": "123"})).status_code == 400
+        assert (await client.post(f"/api/admin/users/{reg['id']}/reset-password", headers=admin, json={"new_password": "newpass1"})).status_code == 200
+        login = {"room_number": "R9", "name": reg["name"], "hostel_id": "block-b"}
+        assert (await client.post("/api/auth/login", json={**login, "password": "old-password"})).status_code == 401
+        assert (await client.post("/api/auth/login", json={**login, "password": "newpass1"})).status_code == 200
+
+        # A resident joining the same queue twice, simultaneously, ends up with one live entry
+        import asyncio
+        machine = (await client.post("/api/machines", headers=admin, json={"name": f"Q{uuid.uuid4().hex[:5]}", "status": "in_use", "hostel_id": "block-b"})).json()
+        auth = {"Authorization": f"Bearer {reg['token']}"}
+        results = await asyncio.gather(*[
+            client.post(f"/api/machines/{machine['id']}/queue/join", json={"user_id": reg["id"]}, headers=auth) for _ in range(5)
+        ])
+        assert all(r.status_code == 200 for r in results)
+        assert len(results[-1].json()["queue"]) == 1

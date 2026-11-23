@@ -1,5 +1,6 @@
 import asyncio
 import hmac
+import uuid
 import datetime
 import logging
 from typing import Dict, Any, Optional, List
@@ -7,16 +8,11 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Query, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-try:
-    from app.config import settings
-    from app.database import async_session
-    from app.models import Machine, SmartPlug, Hostel, TelemetryReading, SystemSetting
-    from app.websocket_manager import ws_manager
-except ImportError:
-    from ..config import settings
-    from ..database import async_session
-    from ..models import Machine, SmartPlug, Hostel, TelemetryReading, SystemSetting
-    from ..websocket_manager import ws_manager
+from app.config import settings
+from app.database import async_session
+from app.models import Machine, SmartPlug, Hostel, TelemetryReading, SystemSetting
+from app.websocket_manager import ws_manager
+from app.repositories import BookingRepository, QueueRepository
 
 logger = logging.getLogger("washqueue-bridge")
 logger.setLevel(logging.INFO)
@@ -95,6 +91,19 @@ class EdgeBridgeManager:
             return cached.get("machines") if cached else None
         finally:
             _pending_snapshot_requests.pop(hostel_id, None)
+
+    @staticmethod
+    async def send_relay(hostel_id: str, machine_id, on: bool) -> bool:
+        """Tells the hostel's edge agent to switch the machine's plug relay. False if no edge is connected."""
+        ws = active_edges.get(hostel_id)
+        if not ws:
+            return False
+        try:
+            await ws.send_json({"type": "relay_command", "machine_id": str(machine_id), "on": on})
+            return True
+        except Exception as e:
+            logger.warning(f"Failed to send relay command to edge '{hostel_id}': {e}")
+            return False
 
     @classmethod
     async def provision_edge_plugs(cls, hostel_id: str, ws: WebSocket):
@@ -209,7 +218,6 @@ async def edge_websocket_endpoint(
                         st = m.get("status")
                         if m_id and st:
                             try:
-                                import uuid
                                 await db.execute(
                                     update(Machine).where(Machine.id == uuid.UUID(m_id)).values(status=st)
                                 )
@@ -222,6 +230,34 @@ async def edge_websocket_endpoint(
                 if fut and not fut.done():
                     fut.set_result(machines_list)
 
+            # Edge cut power because nobody started the machine within the grace window
+            elif msg_type == "grace_expired":
+                try:
+                    m_uuid = uuid.UUID(str(data.get("machine_id")))
+                except ValueError:
+                    continue
+                async with async_session() as db:
+                    machine = (await db.execute(
+                        select(Machine).where(Machine.id == m_uuid, Machine.hostel_id == hostel_id)
+                    )).scalar_one_or_none()
+                    if machine:
+                        booking = await BookingRepository.get_active_booking(db, m_uuid)
+                        if booking:
+                            await BookingRepository.clear_booking(db, booking.id)
+                        machine.status = "available"
+                        nxt = await QueueRepository.get_next_in_queue(db, m_uuid)
+                        if nxt:
+                            await QueueRepository.update_queue_status(db, nxt.id, "notified")
+                        await db.commit()
+                        await ws_manager.broadcast({
+                            "type": "machine_status_change",
+                            "hostel_id": hostel_id,
+                            "machine_id": str(m_uuid),
+                            "machine_name": machine.name,
+                            "status": "available",
+                            "power_w": 0.0
+                        })
+
             # Handle Proactive Status Change Pushed by Edge
             elif msg_type == "machine_status_change":
                 m_id = data.get("machine_id")
@@ -233,7 +269,6 @@ async def edge_websocket_endpoint(
                 async with async_session() as db:
                     if m_id and st:
                         try:
-                            import uuid
                             await db.execute(
                                 update(Machine).where(Machine.id == uuid.UUID(m_id)).values(status=st)
                             )

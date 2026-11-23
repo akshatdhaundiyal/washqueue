@@ -5,36 +5,20 @@ from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 
-try:
-    from app.database import engine, Base, get_db, init_db_schema
-    from app.routers.auth import router as auth_router
-    from app.routers.machines import router as machines_router
-    from app.routers.admin import router as admin_router
-    from app.routers.smart_plugs import router as smart_plugs_router
-    from app.routers.websocket import router as websocket_router
-    from app.routers.bridge import router as bridge_router
-    from app.scheduler import check_and_update_overdue_bookings
-    from app.telemetry_service import start_telemetry_polling_loop, start_telemetry_pruning_worker
-    from app.config import settings
-    from app.security import set_admin_pin, verify_admin_pin
-    from app.middleware.auth import require_admin_pin
-    from app.schemas import SetupStatusResponse, FirstRunSetupRequest
-    from app.models import Machine, User, SmartPlug, Hostel, SystemSetting, Institution, College
-except ImportError:
-    from .database import engine, Base, get_db, init_db_schema
-    from .routers.auth import router as auth_router
-    from .routers.machines import router as machines_router
-    from .routers.admin import router as admin_router
-    from .routers.smart_plugs import router as smart_plugs_router
-    from .routers.websocket import router as websocket_router
-    from .routers.bridge import router as bridge_router
-    from .scheduler import check_and_update_overdue_bookings
-    from .telemetry_service import start_telemetry_polling_loop, start_telemetry_pruning_worker
-    from .config import settings
-    from .security import set_admin_pin, verify_admin_pin
-    from .middleware.auth import require_admin_pin
-    from .schemas import SetupStatusResponse, FirstRunSetupRequest
-    from .models import Machine, User, SmartPlug, Hostel, SystemSetting, Institution, College
+from app.database import engine, Base, get_db, init_db_schema
+from app.routers.auth import router as auth_router
+from app.routers.machines import router as machines_router
+from app.routers.admin import router as admin_router
+from app.routers.smart_plugs import router as smart_plugs_router
+from app.routers.websocket import router as websocket_router
+from app.routers.bridge import router as bridge_router
+from app.scheduler import check_and_update_overdue_bookings
+from app.telemetry_service import start_telemetry_polling_loop, start_telemetry_pruning_worker
+from app.config import settings
+from app.security import set_admin_pin, verify_admin_pin
+from app.middleware.auth import require_admin_pin
+from app.schemas import SetupStatusResponse, FirstRunSetupRequest
+from app.models import Machine, User, SmartPlug, Hostel, SystemSetting, Institution, College
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -42,10 +26,7 @@ async def lifespan(app: FastAPI):
     await init_db_schema()
 
     from sqlalchemy import select
-    try:
-        from app.database import async_session
-    except ImportError:
-        from .database import async_session
+    from app.database import async_session
 
     async with async_session() as db:
         # Load system settings from DB if configured

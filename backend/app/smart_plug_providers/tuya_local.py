@@ -9,15 +9,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-try:
-    import tinytuya
-except ImportError:
-    tinytuya = None
+import tinytuya
 
-try:
-    from app.smart_plug_providers.base import SmartPlugProvider, TelemetryReadingData, PlugStatusData
-except ImportError:
-    from .base import SmartPlugProvider, TelemetryReadingData, PlugStatusData
+from app.smart_plug_providers.base import SmartPlugProvider, TelemetryReadingData, PlugStatusData
 
 logger = logging.getLogger("washqueue-tuya-local")
 

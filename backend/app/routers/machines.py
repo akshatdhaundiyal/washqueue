@@ -5,38 +5,21 @@ from typing import List, Optional
 import datetime
 from sqlalchemy import select, update
 
-try:
-    from app.database import get_db
-    from app.schemas import (
-        MachineCreate, MachineResponse, BookingResponse, QueueResponse,
-        MachineDetailResponse, ClaimRequest, PingRequest, QueueJoinRequest,
-        TelemetryHistoryResponse, TelemetryHistoryPoint
-    )
-    from app.models import TelemetryReading, Hostel, SystemSetting, Machine, Booking, Queue, SmartPlug
-    from app.repositories import (
-        MachineRepository, BookingRepository, QueueRepository,
-        SmartPlugRepository, TelemetryRepository, UserRepository
-    )
-    from app.routers.websocket import ws_manager
-    from app.routers.bridge import EdgeBridgeManager
-    from app.config import settings
-    from app.middleware.auth import require_admin_pin, current_user_id, optional_admin
-except ImportError:
-    from ..database import get_db
-    from ..schemas import (
-        MachineCreate, MachineResponse, BookingResponse, QueueResponse,
-        MachineDetailResponse, ClaimRequest, PingRequest, QueueJoinRequest,
-        TelemetryHistoryResponse, TelemetryHistoryPoint
-    )
-    from ..models import TelemetryReading, Hostel, SystemSetting, Machine, Booking, Queue, SmartPlug
-    from ..repositories import (
-        MachineRepository, BookingRepository, QueueRepository,
-        SmartPlugRepository, TelemetryRepository, UserRepository
-    )
-    from ..routers.websocket import ws_manager
-    from ..routers.bridge import EdgeBridgeManager
-    from ..config import settings
-    from ..middleware.auth import require_admin_pin, current_user_id, optional_admin
+from app.database import get_db
+from app.schemas import (
+    MachineCreate, MachineResponse, BookingResponse, QueueResponse,
+    MachineDetailResponse, ClaimRequest, PingRequest, QueueJoinRequest,
+    TelemetryHistoryResponse, TelemetryHistoryPoint
+)
+from app.models import TelemetryReading, Hostel, SystemSetting, Machine, Booking, Queue, SmartPlug
+from app.repositories import (
+    MachineRepository, BookingRepository, QueueRepository,
+    SmartPlugRepository, TelemetryRepository, UserRepository
+)
+from app.routers.websocket import ws_manager
+from app.routers.bridge import EdgeBridgeManager
+from app.config import settings
+from app.middleware.auth import require_admin_pin, current_user_id, optional_admin
 
 router = APIRouter(prefix="/api/machines", tags=["machines"])
 
@@ -203,6 +186,13 @@ async def claim_machine(id: UUID, req: ClaimRequest, db: AsyncSession = Depends(
             detail="Machine is currently offline (smart plug unplugged) and cannot be claimed"
         )
 
+    relay_gated = settings.relay_interlock and plug is not None
+    if relay_gated and not EdgeBridgeManager.is_connected(machine.hostel_id or ""):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="This hostel's edge controller is offline, so the machine cannot be powered. Try again shortly."
+        )
+
     # Business Logic: If there is a notified user in the queue, only they should claim it
     active_queue = await QueueRepository.get_active_queue(db, id)
     notified_users = [q for q in active_queue if q.status == "notified"]
@@ -237,6 +227,9 @@ async def claim_machine(id: UUID, req: ClaimRequest, db: AsyncSession = Depends(
         duration = settings.default_booking_duration_minutes
 
     booking = await BookingRepository.create_booking(db, id, req.user_id, duration_minutes=duration)
+    # Energise the relay before committing; if the edge can't be told, the claim is rolled back
+    if relay_gated and not await EdgeBridgeManager.send_relay(machine.hostel_id, id, True):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Could not power the machine. Try again shortly.")
     await db.commit()
     
     # Reload and return detailed state
@@ -273,6 +266,8 @@ async def clear_machine(id: UUID, db: AsyncSession = Depends(get_db), authorizat
         
     # Mark machine available
     await MachineRepository.update_status(db, id, "available")
+    if settings.relay_interlock and machine.hostel_id:
+        await EdgeBridgeManager.send_relay(machine.hostel_id, id, False)  # best effort; relay stays on if edge is offline
     
     # If waitlist exists, notify the next user
     next_user = await QueueRepository.get_next_in_queue(db, id)

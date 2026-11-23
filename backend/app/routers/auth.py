@@ -5,26 +5,15 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, delete
 
-try:
-    from app.database import get_db
-    from app.models import User, Queue, Hostel, SystemSetting, Institution, College
-    from app.schemas import (
-        StudentRegisterRequest, StudentLoginRequest, UserResponse, HostelResponse,
-        CampusDirectoryResponse, CampusInstitutionItem, CampusCollegeItem, CampusHostelItem
-    )
-    from app.config import settings
-    from app.security import hash_credential, verify_credential, create_user_token, is_rate_limited, record_failure
-    from app.middleware.auth import current_user_id
-except ImportError:
-    from ..database import get_db
-    from ..models import User, Queue, Hostel, SystemSetting, Institution, College
-    from ..schemas import (
-        StudentRegisterRequest, StudentLoginRequest, UserResponse, HostelResponse,
-        CampusDirectoryResponse, CampusInstitutionItem, CampusCollegeItem, CampusHostelItem
-    )
-    from ..config import settings
-    from ..security import hash_credential, verify_credential, create_user_token, is_rate_limited, record_failure
-    from ..middleware.auth import current_user_id
+from app.database import get_db
+from app.models import User, Queue, Hostel, SystemSetting, Institution, College
+from app.schemas import (
+    StudentRegisterRequest, StudentLoginRequest, UserResponse, HostelResponse,
+    CampusDirectoryResponse, CampusInstitutionItem, CampusCollegeItem, CampusHostelItem
+)
+from app.config import settings
+from app.security import hash_credential, verify_credential, create_user_token, is_rate_limited, record_failure
+from app.middleware.auth import current_user_id
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -170,10 +159,7 @@ async def register_student(req: StudentRegisterRequest, db: AsyncSession = Depen
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Physical desk QR code verification is required by hostel administration."
             )
-        try:
-            from app.qr_service import verify_registration_token
-        except ImportError:
-            from ..qr_service import verify_registration_token
+        from app.qr_service import verify_registration_token
 
         token_check = verify_registration_token(req.registration_token, max_age_seconds=360)
         if not token_check["valid"]:

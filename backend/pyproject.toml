@@ -16,6 +16,7 @@ dependencies = [
     "websockets>=17.0.1",
     "httpx>=0.28.1",
     "tzdata",
+    "alembic>=1.13.0",
 ]
 
 [dependency-groups]

@@ -2,12 +2,10 @@ import datetime
 from uuid import UUID
 from typing import List, Optional
 from sqlalchemy import select, update, and_, func, desc
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-try:
-    from app.models import Machine, Booking, Queue, SmartPlug, TelemetryReading, User
-except ImportError:
-    from .models import Machine, Booking, Queue, SmartPlug, TelemetryReading, User
+from app.models import Machine, Booking, Queue, SmartPlug, TelemetryReading, User
 
 class MachineRepository:
     @staticmethod
@@ -177,8 +175,18 @@ class QueueRepository:
             status="waiting",
             joined_at=datetime.datetime.now(datetime.timezone.utc)
         )
-        db.add(queue_entry)
-        await db.flush()
+        try:
+            async with db.begin_nested():
+                db.add(queue_entry)
+        except IntegrityError:
+            # A simultaneous join by the same resident won the unique-entry index; return that entry
+            return (await db.execute(
+                select(Queue).where(
+                    Queue.machine_id == machine_id,
+                    Queue.user_id == user_id,
+                    Queue.status.in_(["waiting", "notified"])
+                )
+            )).scalar_one()
         return queue_entry
 
     @staticmethod

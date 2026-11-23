@@ -14,6 +14,8 @@ RUN uv sync --frozen --no-cache --no-dev
 
 # Copy application code
 COPY app/ /app/app/
+COPY alembic.ini /app/alembic.ini
+COPY alembic/ /app/alembic/
 
 # Configure execution environment
 ENV PYTHONUNBUFFERED=1

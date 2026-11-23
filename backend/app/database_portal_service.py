@@ -7,12 +7,8 @@ from typing import Dict, Any, List, Optional
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
 
-try:
-    from app.config import settings
-    from app.database import engine as local_engine
-except ImportError:
-    from .config import settings
-    from .database import engine as local_engine
+from app.config import settings
+from app.database import engine as local_engine
 
 
 logger = logging.getLogger("washqueue-db-portal")

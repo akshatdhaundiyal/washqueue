@@ -131,6 +131,9 @@ class QueueJoinRequest(BaseModel):
 class PinVerifyRequest(BaseModel):
     pin: str
 
+class ResetPasswordRequest(BaseModel):
+    new_password: str
+
 class StudentRegisterRequest(BaseModel):
     name: str
     room_number: str

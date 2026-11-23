@@ -6,12 +6,8 @@ from typing import Optional, Tuple
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-try:
-    from app.models import SystemSetting
-    from app.config import settings
-except ImportError:
-    from .models import SystemSetting
-    from .config import settings
+from app.models import SystemSetting
+from app.config import settings
 
 PBKDF2_ITERATIONS = 100_000
 

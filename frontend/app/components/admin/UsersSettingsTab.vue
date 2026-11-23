@@ -97,6 +97,7 @@ const { hostelName } = useHostelBranding()
 
     <!-- 6. Registered Resident Accounts Directory Table -->
     <ResidentDirectorySection
+      :admin-pin="adminPin"
       :users="users"
       :users-loading="usersLoading"
       :dark-mode="darkMode"

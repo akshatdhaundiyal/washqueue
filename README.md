@@ -73,7 +73,7 @@
 - **Pending Status**: Newly registered accounts are created in `status: "pending"`. Login attempts before approval are blocked with **HTTP 403 Forbidden** and an informative guidance banner.
 - **Operator Review Queue**: Dedicated `PENDING_REGISTRATION_REQUESTS` queue card in the Operator Console (`UsersSettingsTab.vue`) showing applicant name, room number, mobile number, and local submission timestamp.
 - **1-Click Actions**: Operators can immediately approve (`✓ Approve Resident`) or reject (`✕ Reject`) applicants. Approved residents can instantly sign in and claim appliances.
-- **Dynamic Startup Migrations**: Backend startup routines (`migrate_user_columns()`) automatically update the SQLite schema with zero downtime or data loss.
+- **Database Migrations**: Alembic migrations (`backend/alembic/`) run automatically at backend startup and bring new and legacy SQLite databases to the latest schema. After changing `app/models.py`, generate one with `cd backend && uv run alembic revision --autogenerate -m "describe change"`.
 
 ### 8. Hostel Local Timezone Localization Engine
 - **Configurable Campus Timezone**: Configurable via Operator Console (defaults to `Asia/Kolkata` - IST).
@@ -134,7 +134,7 @@
 ### 15. Zero-Cost Cloud-to-Local Sync & Hardware-Gated Electricity Security
 - **$0/Month Cloud Cost**: Static frontend hosted on Vercel Free Tier + Supabase Free Tier PostgreSQL database. The local edge appliance syncs directly with Supabase via outbound HTTPS REST calls, bypassing Vercel's 100k serverless monthly quota entirely.
 - **Zero Inbound Ports at Hostel**: Edge appliance inside the hostel initiates all network connections outbound. Requires zero port forwarding, dynamic DNS, or public IP addresses.
-- **Hardware-Gated Electricity Interlock**:
+- **Hardware-Gated Electricity Interlock** (opt-in: set `RELAY_INTERLOCK=true` on the backend; the edge agent must be connected over the bridge WebSocket, otherwise claiming a plugged machine returns 503):
   - Smart plug sockets remain powered **OFF** when machines are unbooked.
   - Claiming a machine via the frontend immediately energizes the relay and starts a 15-minute start grace window.
   - If 0W persists for 15 minutes without motor agitation ($\ge 10\text{W}$), the booking auto-cancels and the relay cuts power.

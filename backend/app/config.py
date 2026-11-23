@@ -64,6 +64,12 @@ class Settings(BaseSettings):
         default=None,
         alias="SETUP_TOKEN"
     )
+    # When true, plug relays stay OFF until a booking energises them: claim/clear send relay
+    # commands to the hostel's edge agent, and claiming needs that agent to be connected.
+    relay_interlock: bool = Field(
+        default=False,
+        alias="RELAY_INTERLOCK"
+    )
     cors_origins: str = Field(
         default="http://localhost:3000,http://127.0.0.1:3000",
         alias="CORS_ORIGINS"

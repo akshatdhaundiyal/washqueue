@@ -1,10 +1,7 @@
 import logging
 from sqlalchemy.ext.asyncio import AsyncSession
 
-try:
-    from app.repositories import BookingRepository, MachineRepository
-except ImportError:
-    from repositories import BookingRepository, MachineRepository
+from app.repositories import BookingRepository, MachineRepository
 
 logger = logging.getLogger("laundry-scheduler")
 logger.setLevel(logging.INFO)

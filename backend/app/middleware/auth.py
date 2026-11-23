@@ -1,12 +1,8 @@
 from fastapi import Header, HTTPException, Request, status, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-try:
-    from app.database import get_db
-    from app.security import verify_admin_pin, verify_user_token, is_rate_limited, record_failure
-except ImportError:
-    from ..database import get_db
-    from ..security import verify_admin_pin, verify_user_token, is_rate_limited, record_failure
+from app.database import get_db
+from app.security import verify_admin_pin, verify_user_token, is_rate_limited, record_failure
 
 async def require_admin_pin(
     request: Request,

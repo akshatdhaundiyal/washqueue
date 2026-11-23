@@ -338,7 +338,7 @@ const { isConnected: isWsConnected } = useLocalWebSocket(apiBase, (event) => {
   } else if (event.type === 'nudge_alert') {
     addToast(event.admin_message || event.message || 'Resident sent laundry collection ping.', 'info')
   }
-})
+}, () => ({ admin_pin: inputPin.value }))
 
 // Fetch all Admin Data
 const fetchAdminData = async (silent = false) => {

@@ -5,16 +5,10 @@ from typing import Dict, Optional
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-try:
-    from app.database import async_session
-    from app.models import SmartPlug, Machine, TelemetryReading, Booking, HourlyTelemetryAggregate
-    from app.smart_plug_providers.registry import get_provider
-    from app.websocket_manager import ws_manager
-except ImportError:
-    from .database import async_session
-    from .models import SmartPlug, Machine, TelemetryReading, Booking, HourlyTelemetryAggregate
-    from .smart_plug_providers.registry import get_provider
-    from .websocket_manager import ws_manager
+from app.database import async_session
+from app.models import SmartPlug, Machine, TelemetryReading, Booking, HourlyTelemetryAggregate
+from app.smart_plug_providers.registry import get_provider
+from app.websocket_manager import ws_manager
 
 logger = logging.getLogger("washqueue-telemetry-service")
 logger.setLevel(logging.INFO)

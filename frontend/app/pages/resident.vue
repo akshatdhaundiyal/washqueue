@@ -647,7 +647,7 @@ const { isConnected: isWsConnected } = useLocalWebSocket(apiBase, (event) => {
   } else if (event.type === 'machine_status_change') {
     fetchBackendData()
   }
-})
+}, () => ({ token: getCurrentUser()?.token }))
 </script>
 
 <template>
