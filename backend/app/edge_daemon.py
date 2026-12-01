@@ -250,7 +250,9 @@ class LocalEdgeAgent:
                     plug = next((p for p in self.plugs if str(p.get("machine_id")) == m_id), None)
                     if plug:
                         await self.set_plug_relay(plug, on=on)
-                    if on:
+                    if on and msg.get("resync"):
+                        pass  # state sync after (re)connect: keep the relay on, but don't restart the start-grace window
+                    elif on:
                         now_utc = datetime.datetime.now(datetime.timezone.utc)
                         self.pending_claims[m_id] = {
                             "grace_until": now_utc + datetime.timedelta(minutes=START_GRACE_MINUTES),

@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database import async_session
-from app.models import Machine, SmartPlug, Hostel, TelemetryReading, SystemSetting
+from app.models import Machine, SmartPlug, Hostel, TelemetryReading, SystemSetting, Booking
 from app.websocket_manager import ws_manager
 from app.repositories import BookingRepository, QueueRepository
 
@@ -136,6 +136,17 @@ class EdgeBridgeManager:
                 "plugs": plugs_data
             })
             logger.info(f"Provisioned {len(plugs_data)} smart plugs to edge '{hostel_id}'.")
+
+            # Resync relays so a clear/claim that happened while the edge was offline is not lost
+            if settings.relay_interlock:
+                machine_ids = [m.id for _, m in rows if m]
+                booked = set()
+                if machine_ids:
+                    booked = set((await db.execute(
+                        select(Booking.machine_id).where(Booking.machine_id.in_(machine_ids), Booking.cleared_at.is_(None))
+                    )).scalars().all())
+                for mid in machine_ids:
+                    await ws.send_json({"type": "relay_command", "machine_id": str(mid), "on": mid in booked, "resync": True})
 
     @classmethod
     async def broadcast_plug_provisioning(cls, hostel_id: Optional[str] = None):
@@ -295,6 +306,8 @@ async def edge_websocket_endpoint(
     except Exception as e:
         logger.error(f"Edge WebSocket error for hostel '{hostel_id}': {e}")
     finally:
-        active_edges.pop(hostel_id, None)
-        if hostel_id in edge_meta:
-            edge_meta[hostel_id]["last_seen"] = datetime.datetime.now(datetime.timezone.utc)
+        # A reconnect may already have replaced this socket; only remove our own registration
+        if active_edges.get(hostel_id) is websocket:
+            active_edges.pop(hostel_id, None)
+            if hostel_id in edge_meta:
+                edge_meta[hostel_id]["last_seen"] = datetime.datetime.now(datetime.timezone.utc)
