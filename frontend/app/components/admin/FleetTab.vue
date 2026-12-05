@@ -36,8 +36,8 @@ const emit = defineEmits(['check-overdue', 'force-clear', 'add-machine', 'delete
   <section class="space-y-6 animate-fadeIn">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <h2 class="text-lg font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
-          FLEET_MANAGEMENT // AUDIT_AND_CONTROLS
+        <h2 class="text-lg font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
+          Fleet and bookings
         </h2>
         <p class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
           Unmasked student bookings, live waitlist queues, and manual hardware overrides.
@@ -95,7 +95,7 @@ const emit = defineEmits(['check-overdue', 'force-clear', 'add-machine', 'delete
     </div>
 
     <!-- Machines Grid -->
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
       <div 
         v-for="machine in filteredMachines" 
         :key="machine.id"

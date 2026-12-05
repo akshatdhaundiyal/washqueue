@@ -50,7 +50,7 @@ const onSubmit = () => {
           <input 
             v-model="inputPin"
             type="password" 
-            maxlength="8" 
+            maxlength="64" 
             placeholder="••••" 
             required
             autofocus

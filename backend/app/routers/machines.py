@@ -93,7 +93,7 @@ async def get_machines(
         queue_data = [QueueResponse.model_validate(q) for q in queue]
         
         latest_power = None
-        is_online = is_edge_online
+        is_online = None  # no plug linked: hardware state is unknown, not offline
         if plug:
             is_online = plug.is_online if plug.is_online is not None else is_edge_online
             reading = await TelemetryRepository.get_latest_for_plug(db, plug.id)
@@ -101,8 +101,8 @@ async def get_machines(
                 latest_power = reading.power_w
         
         effective_status = machine.status
-        if plug and plug.is_online is False:
-            effective_status = "offline"
+        if plug and plug.is_online is False and not active_booking:
+            effective_status = "offline"  # a booked machine keeps its booking status; the client shows the plug state separately
 
         response.append(
             MachineDetailResponse(

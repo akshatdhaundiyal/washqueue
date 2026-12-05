@@ -168,11 +168,13 @@ const emit = defineEmits(['update:currentAdminTab', 'set-theme', 'lock-session']
             <span>Users & Settings</span>
           </div>
           <span
+            v-if="usersCount > 0"
+            :aria-label="`${usersCount} registrations awaiting approval`"
             :class="[
               'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full tabular-nums',
               currentAdminTab === 'users'
                 ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900'
-                : 'bg-emerald-50 text-emerald-700 border border-emerald-200/60 dark:bg-emerald-500/15 dark:text-emerald-400'
+                : 'bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30'
             ]"
           >
             {{ usersCount }}

@@ -60,11 +60,11 @@ const handleSubmit = () => {
     <form @submit.prevent="handleSubmit" class="space-y-3.5 pt-1">
       <!-- Hostel Block Selector -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1" for="residentloginform-f1">
           Hostel / Residence Block
         </label>
         <div class="relative">
-          <select
+          <select id="residentloginform-f1"
             :value="selectedHostelId"
             @change="emit('select-hostel', $event.target.value)"
             class="w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-500/20 appearance-none pr-8 cursor-pointer"
@@ -80,10 +80,10 @@ const handleSubmit = () => {
 
       <!-- Room Number -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1" for="residentloginform-f2">
           Room Number
         </label>
-        <input
+        <input id="residentloginform-f2"
           v-model="roomNumber"
           type="text"
           required
@@ -99,10 +99,10 @@ const handleSubmit = () => {
 
       <!-- Full Name (Optional for double-sharing rooms) -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1" for="residentloginform-f3">
           Resident Name <span class="font-normal text-slate-400">(Optional for single rooms)</span>
         </label>
-        <input
+        <input id="residentloginform-f3"
           v-model="residentName"
           type="text"
           placeholder="e.g. Akshat Dhaundiyal"
@@ -118,12 +118,12 @@ const handleSubmit = () => {
       <!-- Password -->
       <div>
         <div class="flex items-center justify-between mb-1">
-          <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
+          <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block" for="residentloginform-f4">
             Password
           </label>
         </div>
         <div class="relative">
-          <input
+          <input id="residentloginform-f4"
             v-model="password"
             :type="showPassword ? 'text' : 'password'"
             required

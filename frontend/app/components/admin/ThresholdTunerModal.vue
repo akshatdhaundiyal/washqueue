@@ -307,7 +307,7 @@ const handleSave = async () => {
 </script>
 
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+  <div v-if="isOpen" v-dialog="{ close: () => emit('close'), label: 'Calibration studio' }" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
     <div 
       class="rounded-[36px] p-6 max-w-4xl w-full space-y-5 border shadow-2xl transition-all my-auto animate-fadeIn"
       :class="darkMode ? 'bg-[#121824] border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'"
@@ -318,7 +318,7 @@ const handleSave = async () => {
           <div class="flex items-center gap-2">
             <span class="text-xs font-mono font-extrabold text-[#10b981] flex items-center gap-1">
               <Sliders class="w-3.5 h-3.5" />
-              <span>VISUAL_THRESHOLD_CALIBRATION_STUDIO</span>
+              <span>Calibration studio</span>
             </span>
             <span class="text-[10px] font-mono px-2 py-0.5 rounded-full border bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
               Zero-Code Tuning
@@ -593,10 +593,10 @@ const handleSave = async () => {
         <!-- Slider 1: Running Threshold -->
         <div class="p-4 rounded-2xl border space-y-2" :class="darkMode ? 'bg-[#0a0e17] border-white/5' : 'bg-slate-50 border-slate-200'">
           <div class="flex items-center justify-between">
-            <label class="font-bold text-emerald-500">1. Active Motor Cutoff</label>
+            <label class="font-bold text-emerald-500" for="thresholdtunermodal-f1">1. Active Motor Cutoff</label>
             <span class="font-black text-sm tabular-nums">{{ runningThreshold }} W</span>
           </div>
-          <input 
+          <input id="thresholdtunermodal-f1" 
             v-model.number="runningThreshold" 
             type="range" 
             min="2" 
@@ -613,10 +613,10 @@ const handleSave = async () => {
         <!-- Slider 2: Idle Threshold -->
         <div class="p-4 rounded-2xl border space-y-2" :class="darkMode ? 'bg-[#0a0e17] border-white/5' : 'bg-slate-50 border-slate-200'">
           <div class="flex items-center justify-between">
-            <label class="font-bold text-amber-500">2. Soak / Pause Cutoff</label>
+            <label class="font-bold text-amber-500" for="thresholdtunermodal-f2">2. Soak / Pause Cutoff</label>
             <span class="font-black text-sm tabular-nums">{{ idleThreshold }} W</span>
           </div>
-          <input 
+          <input id="thresholdtunermodal-f2" 
             v-model.number="idleThreshold" 
             type="range" 
             min="0.5" 
@@ -633,10 +633,10 @@ const handleSave = async () => {
         <!-- Slider 3: Soak Debounce Timer -->
         <div class="p-4 rounded-2xl border space-y-2" :class="darkMode ? 'bg-[#0a0e17] border-white/5' : 'bg-slate-50 border-slate-200'">
           <div class="flex items-center justify-between">
-            <label class="font-bold text-sky-500">3. Soak Debounce Timer</label>
+            <label class="font-bold text-sky-500" for="thresholdtunermodal-f3">3. Soak Debounce Timer</label>
             <span class="font-black text-sm tabular-nums">{{ debounceSeconds }}s ({{ (debounceSeconds / 60).toFixed(1) }}m)</span>
           </div>
-          <input 
+          <input id="thresholdtunermodal-f3" 
             v-model.number="debounceSeconds" 
             type="range" 
             min="15" 

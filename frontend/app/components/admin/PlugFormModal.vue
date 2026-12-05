@@ -48,14 +48,14 @@ const onSubmit = () => {
 </script>
 
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+  <div v-if="isOpen" v-dialog="{ close: () => emit('close'), label: 'Smart plug details' }" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
     <div 
       class="rounded-[32px] p-6 max-w-lg w-full space-y-4 border shadow-2xl transition-all animate-fadeIn"
       :class="darkMode ? 'bg-[#121824] border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'"
     >
       <div class="flex items-center justify-between border-b pb-3" :class="darkMode ? 'border-white/10' : 'border-slate-100'">
         <h3 class="text-sm font-mono font-bold uppercase">
-          {{ editingPlugId ? 'EDIT_SMART_PLUG_CONFIG' : 'REGISTER_WIPRO_SMART_PLUG' }}
+          {{ editingPlugId ? 'Edit smart plug' : 'Register smart plug' }}
         </h3>
         <button 
           @click="emit('close')" 
@@ -66,8 +66,8 @@ const onSubmit = () => {
 
       <form @submit.prevent="onSubmit" class="space-y-3 font-mono text-xs">
         <div>
-          <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">Assign to Machine</label>
-          <select 
+          <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="plugformmodal-f1">Assign to Machine</label>
+          <select id="plugformmodal-f1" 
             v-model="form.machine_id" 
             class="w-full rounded-xl p-2.5 border focus:outline-none focus:border-[#10b981]"
             :class="darkMode ? 'bg-[#0a0e17] border-white/10 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'"
@@ -79,8 +79,8 @@ const onSubmit = () => {
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">IP Address (Local LAN)</label>
-            <input 
+            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="plugformmodal-f2">IP Address (Local LAN)</label>
+            <input id="plugformmodal-f2" 
               v-model="form.ip_address" 
               required 
               placeholder="192.168.1.50" 
@@ -89,8 +89,8 @@ const onSubmit = () => {
             />
           </div>
           <div>
-            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">Protocol Version</label>
-            <select 
+            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="plugformmodal-f3">Protocol Version</label>
+            <select id="plugformmodal-f3" 
               v-model="form.protocol_version" 
               class="w-full rounded-xl p-2.5 border focus:outline-none focus:border-[#10b981]"
               :class="darkMode ? 'bg-[#0a0e17] border-white/10 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'"
@@ -103,8 +103,8 @@ const onSubmit = () => {
         </div>
 
         <div>
-          <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">Tuya Device ID</label>
-          <input 
+          <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="plugformmodal-f4">Tuya Device ID</label>
+          <input id="plugformmodal-f4" 
             v-model="form.device_id" 
             required 
             placeholder="bf1234567890abcdef" 
@@ -114,8 +114,8 @@ const onSubmit = () => {
         </div>
 
         <div>
-          <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">Tuya Local Key</label>
-          <input 
+          <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="plugformmodal-f5">Tuya Local Key</label>
+          <input id="plugformmodal-f5" 
             v-model="form.local_key" 
             required 
             type="text" 
@@ -127,8 +127,8 @@ const onSubmit = () => {
 
         <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">Run (W)</label>
-            <input 
+            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="plugformmodal-f6">Run (W)</label>
+            <input id="plugformmodal-f6" 
               v-model.number="form.power_threshold_running" 
               type="number" 
               step="0.1" 
@@ -137,8 +137,8 @@ const onSubmit = () => {
             />
           </div>
           <div>
-            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">Idle (W)</label>
-            <input 
+            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="plugformmodal-f7">Idle (W)</label>
+            <input id="plugformmodal-f7" 
               v-model.number="form.power_threshold_idle" 
               type="number" 
               step="0.1" 
@@ -147,8 +147,8 @@ const onSubmit = () => {
             />
           </div>
           <div>
-            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">Soak (s)</label>
-            <input 
+            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="plugformmodal-f8">Soak (s)</label>
+            <input id="plugformmodal-f8" 
               v-model.number="form.debounce_seconds" 
               type="number" 
               class="w-full rounded-xl p-2.5 border focus:outline-none focus:border-[#10b981]"

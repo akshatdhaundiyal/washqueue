@@ -108,11 +108,11 @@ const handleSubmit = () => {
     <form @submit.prevent="handleSubmit" class="space-y-3">
       <!-- Hostel Selection -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1" for="residentregisterform-f1">
           Hostel / Residence Hall
         </label>
         <div class="relative">
-          <select
+          <select id="residentregisterform-f1"
             :value="selectedHostelId"
             @change="emit('select-hostel', $event.target.value)"
             required
@@ -129,10 +129,10 @@ const handleSubmit = () => {
 
       <!-- Full Name -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1" for="residentregisterform-f2">
           Full Resident Name
         </label>
-        <input
+        <input id="residentregisterform-f2"
           v-model="studentName"
           type="text"
           required
@@ -148,10 +148,10 @@ const handleSubmit = () => {
 
       <!-- Room Number -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1" for="residentregisterform-f3">
           Room Number
         </label>
-        <input
+        <input id="residentregisterform-f3"
           v-model="studentRoom"
           type="text"
           required
@@ -167,11 +167,11 @@ const handleSubmit = () => {
 
       <!-- Mobile Phone (For Cycle WhatsApp/SMS Alerts) -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1" for="residentregisterform-f4">
           Mobile Phone Number <span class="font-normal text-slate-400">(Optional • for cycle alerts)</span>
         </label>
         <div class="relative">
-          <input
+          <input id="residentregisterform-f4"
             v-model="studentPhone"
             type="tel"
             placeholder="e.g. 9876543210"
@@ -189,12 +189,12 @@ const handleSubmit = () => {
       <!-- Password -->
       <div>
         <div class="flex items-center justify-between mb-1">
-          <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
+          <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block" for="residentregisterform-f5">
             Create Password
           </label>
         </div>
         <div class="relative">
-          <input
+          <input id="residentregisterform-f5"
             v-model="studentPassword"
             :type="showPassword ? 'text' : 'password'"
             required

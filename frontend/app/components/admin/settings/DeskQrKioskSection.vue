@@ -151,8 +151,8 @@ onUnmounted(() => {
           <QrCode class="w-5 h-5" />
         </div>
         <div>
-          <h3 class="text-sm font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
-            RESIDENT_ONBOARDING_QR_STATION
+          <h3 class="text-sm font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
+            Resident sign-up QR code
           </h3>
           <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
             Hostel reception desk kiosk display. Live rotating 1-minute cryptographic QR tokens.
@@ -210,11 +210,11 @@ onUnmounted(() => {
       <div class="lg:col-span-7 space-y-4 p-5 rounded-2xl border" :class="darkMode ? 'bg-[#0a0e17] border-white/10' : 'bg-slate-50 border-slate-200/80'">
         <!-- Custom Base URL Config -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">
+          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="deskqrkiosksection-f1">
             Station Kiosk Base URL (Host / LAN IP)
           </label>
           <div class="flex items-center gap-2">
-            <input
+            <input id="deskqrkiosksection-f1"
               v-model="customBaseUrl"
               @change="fetchOnboardingQr"
               type="text"

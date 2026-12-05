@@ -108,8 +108,8 @@ const exportCsv = () => {
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-3">
-          <h2 class="text-lg font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
-            DATABASE_PORTAL // DUAL_STORAGE_EXPLORER
+          <h2 class="text-lg font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
+            Database portal
           </h2>
           <span 
             class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border flex items-center gap-1.5"

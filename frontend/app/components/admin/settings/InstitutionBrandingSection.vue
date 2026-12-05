@@ -96,8 +96,8 @@ const handleResetDefaults = () => {
           <School class="w-5 h-5" />
         </div>
         <div>
-          <h3 class="text-sm font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
-            INSTITUTION_&_HOSTEL_BRANDING
+          <h3 class="text-sm font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
+            Institution and hostel branding
           </h3>
           <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
             Customize organization name/logo and hostel hall name/logo across all resident and admin interfaces.
@@ -140,10 +140,10 @@ const handleResetDefaults = () => {
 
         <!-- Org Name -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">
+          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="institutionbrandingsection-f1">
             Organization Name
           </label>
-          <input
+          <input id="institutionbrandingsection-f1"
             v-model="institutionName"
             @change="triggerSavedNotice"
             type="text"
@@ -155,10 +155,10 @@ const handleResetDefaults = () => {
 
         <!-- Org Short Name -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">
+          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="institutionbrandingsection-f2">
             Short Code / Abbreviation
           </label>
-          <input
+          <input id="institutionbrandingsection-f2"
             v-model="institutionShort"
             @change="triggerSavedNotice"
             type="text"
@@ -226,10 +226,10 @@ const handleResetDefaults = () => {
 
         <!-- Hostel Name -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">
+          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="institutionbrandingsection-f3">
             Residence Hall / Hostel Name
           </label>
-          <input
+          <input id="institutionbrandingsection-f3"
             v-model="hostelName"
             @change="triggerSavedNotice"
             type="text"
@@ -241,10 +241,10 @@ const handleResetDefaults = () => {
 
         <!-- Hub Location -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">
+          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="institutionbrandingsection-f4">
             Laundry Room Location Note
           </label>
-          <input
+          <input id="institutionbrandingsection-f4"
             v-model="hubLocation"
             @change="triggerSavedNotice"
             type="text"
@@ -309,7 +309,7 @@ const handleResetDefaults = () => {
     >
       <div class="space-y-1">
         <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
-          LIVE_HEADER_PREVIEW
+          Live header preview
         </span>
         <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
           This is how your students and hostel staff see your branding in the top navigation bar.

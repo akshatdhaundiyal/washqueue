@@ -124,6 +124,14 @@ const formattedDate = computed(() => {
   return formatDate(new Date())
 })
 
+// Honest hardware summary for the header chip (instead of a hardcoded "connected")
+const plugSummary = computed(() => {
+  const withPlug = machines.value.filter(m => m.hasPlug)
+  if (withPlug.length === 0) return 'No smart plugs linked · status comes from bookings'
+  const online = withPlug.filter(m => m.isPlugOnline).length
+  return `${online} of ${withPlug.length} smart plugs online`
+})
+
 // User and Hostel resolution
 const currentUser = ref(null)
 
@@ -221,8 +229,10 @@ const fetchBackendData = async () => {
     if (data && Array.isArray(data)) {
       machines.value = data.map((m) => {
         const powerW = m.latest_power_w ?? 0
-        const isPlugOnline = m.is_plug_online !== false && m.status !== 'offline'
-        const isBooked = m.status === 'in_use'
+        const hasPlug = m.is_plug_online !== null && m.is_plug_online !== undefined
+        const hardwareOffline = m.is_plug_online === false || m.status === 'offline'
+        const isPlugOnline = !hardwareOffline
+        const isBooked = m.status === 'in_use' || !!m.active_booking
         const isMotorRunning = isPlugOnline && powerW >= 10.0
         const isUncollected = isPlugOnline && (m.status === 'idle_full' || m.status === 'uncollected')
         
@@ -235,7 +245,8 @@ const fetchBackendData = async () => {
         }
 
         const stageInfo = getCycleStageInfo(powerW, elapsed, isUncollected)
-        const machineStatus = !isPlugOnline ? 'offline' : isUncollected ? 'uncollected' : (isBooked || isMotorRunning) ? 'in-use' : 'available'
+        // A booking outranks hardware state: someone holds this machine even if its plug is unreachable
+        const machineStatus = isUncollected ? 'uncollected' : (isBooked || isMotorRunning) ? 'in-use' : hardwareOffline ? 'offline' : 'available'
 
         return {
           id: m.id,
@@ -245,8 +256,9 @@ const fetchBackendData = async () => {
           isOn: isMotorRunning,
           status: machineStatus,
           isPlugOnline: isPlugOnline,
+          hasPlug: hasPlug,
           runningMinutes: elapsed,
-          cycleStage: !isPlugOnline ? '🔌 Plug Unplugged / Offline' : stageInfo.stage,
+          cycleStage: !isPlugOnline ? (isBooked ? 'Booked · plug offline, status may lag' : 'Plug unplugged or offline') : stageInfo.stage,
           stageBadgeClass: !isPlugOnline ? 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20' : stageInfo.badgeClass,
           remainingMinutes: !isPlugOnline ? 0 : stageInfo.remainingMin,
           finishedAgoMin: isUncollected ? (m.finished_ago_min || 0) : undefined,
@@ -685,9 +697,10 @@ const { isConnected: isWsConnected } = useLocalWebSocket(apiBase, (event) => {
         :my-machine="myMachine"
         :dark-mode="darkMode"
         :formatted-date="formattedDate"
+        :plug-summary="plugSummary"
         @open-settings="showSettings = true"
         @view-profile="activeTab = 'profile'"
-        @notify-click="showToast('Smart plug telemetry updated seconds ago')"
+        @notify-click="showToast(lastSyncTime ? `Last updated ${Math.max(0, Math.round((Date.now() - lastSyncTime.getTime()) / 1000))}s ago` : 'Not updated yet')"
       />
 
       <!-- MAIN CONTENT DASHBOARD -->

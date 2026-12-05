@@ -256,3 +256,40 @@ async def test_admin_reset_password_and_queue_single_entry():
         ])
         assert all(r.status_code == 200 for r in results)
         assert len(results[-1].json()["queue"]) == 1
+
+@pytest.mark.asyncio
+async def test_machine_without_plug_is_not_reported_offline_and_booking_outranks_offline_plug():
+    from sqlalchemy import update
+    from app.models import SmartPlug
+    transport = ASGITransport(app=app)
+    admin = {"X-Admin-PIN": "1234"}
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        reg = (await client.post("/api/auth/register", json={
+            "name": f"Status Tester {uuid.uuid4().hex[:6]}", "room_number": "ST1", "password": "status-pass", "hostel_id": "block-b"
+        })).json()
+        auth = {"Authorization": f"Bearer {reg['token']}"}
+        machine = (await client.post("/api/machines", headers=admin, json={"name": f"NoPlug{uuid.uuid4().hex[:5]}", "hostel_id": "block-b"})).json()
+
+        async def current():
+            res = (await client.get("/api/machines?hostel_id=block-b")).json()
+            return next(m for m in res if m["id"] == machine["id"])
+
+        # No plug linked: hardware state is unknown (None), and the machine is available, not offline
+        m = await current()
+        assert m["is_plug_online"] is None and m["status"] == "available"
+
+        # Plug linked but unreachable: unbooked machine is offline, but a booking keeps its in_use status
+        async with async_session() as db:
+            db.add(SmartPlug(machine_id=uuid.UUID(machine["id"]), device_id=f"d{uuid.uuid4().hex[:6]}", local_key="k", ip_address="10.0.0.5", is_online=True))
+            await db.commit()
+        assert (await client.post(f"/api/machines/{machine['id']}/claim", json={"user_id": reg["id"]}, headers=auth)).status_code == 200
+        async with async_session() as db:
+            await db.execute(update(SmartPlug).where(SmartPlug.machine_id == uuid.UUID(machine["id"])).values(is_online=False))
+            await db.commit()
+        m = await current()
+        assert m["is_plug_online"] is False and m["status"] == "in_use" and m["active_booking"] is not None
+
+        # The admin fleet view shows which room holds the booking
+        admin_view = (await client.get("/api/admin/machines?hostel_id=block-b", headers=admin)).json()
+        booked = next(x for x in admin_view if x["id"] == machine["id"])
+        assert booked["active_booking"]["room_number"] == "ST1"

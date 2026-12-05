@@ -135,8 +135,8 @@ onUnmounted(() => {
           <Globe class="w-5 h-5" />
         </div>
         <div>
-          <h3 class="text-sm font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
-            TIMEZONE_&_REGIONAL_CLOCK_SETTINGS
+          <h3 class="text-sm font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
+            Timezone and clock
           </h3>
           <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
             Default standard is <strong class="text-amber-500">IST (Asia/Kolkata • UTC+05:30)</strong>. All telemetry readings, booking starts, and queue times auto-convert to this timezone.
@@ -184,10 +184,10 @@ onUnmounted(() => {
 
         <!-- Timezone Preset Dropdown -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">
+          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="timezonesettingssection-f1">
             Select Preset Region (Default: IST)
           </label>
-          <select
+          <select id="timezonesettingssection-f1"
             :value="selectedTimezone"
             @change="handlePresetChange"
             class="w-full px-3.5 py-2.5 rounded-xl border text-xs font-mono focus:outline-none focus:border-amber-500 transition cursor-pointer"
@@ -201,11 +201,11 @@ onUnmounted(() => {
 
         <!-- Custom IANA Timezone Input -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">
+          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="timezonesettingssection-f2">
             Or Enter Custom IANA Timezone Identifier
           </label>
           <div class="flex items-center gap-2">
-            <input
+            <input id="timezonesettingssection-f2"
               v-model="customTimezoneInput"
               type="text"
               placeholder="e.g. America/Toronto, Asia/Kathmandu, Pacific/Auckland"

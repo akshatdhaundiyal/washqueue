@@ -88,7 +88,7 @@ const handleDeleteProfile = async () => {
 <template>
   <div
     v-if="showSettings"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn"
+    v-dialog="{ close: () => emit('close'), label: 'Settings' }" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn"
   >
     <div
       :class="[
@@ -107,7 +107,7 @@ const handleDeleteProfile = async () => {
             <p class="text-[11px] text-slate-500 dark:text-slate-400">WashQueue Preferences</p>
           </div>
         </div>
-        <button
+        <button aria-label="Close"
           @click="emit('close')"
           class="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
         >

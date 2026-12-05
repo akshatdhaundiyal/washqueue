@@ -46,14 +46,14 @@ const handleSubmit = () => {
 
     <form @submit.prevent="handleSubmit" class="space-y-4">
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1" for="adminpinloginform-f1">
           Admin Console PIN
         </label>
         <div class="relative">
-          <input
+          <input id="adminpinloginform-f1"
             v-model="adminPin"
             :type="showAdminPin ? 'text' : 'password'"
-            maxlength="8"
+            maxlength="64"
             required
             placeholder="••••"
             autofocus

@@ -73,7 +73,7 @@ const progressPercent = computed(() => {
 <template>
   <div
     v-if="isOpen"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md animate-fadeIn"
+    v-dialog="{ close: () => emit('close'), label: 'Desk registration QR code' }" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md animate-fadeIn"
     @click.self="emit('close')"
   >
     <div
@@ -83,7 +83,7 @@ const progressPercent = computed(() => {
       ]"
     >
       <!-- Close / Exit Kiosk Button -->
-      <button
+      <button aria-label="Close"
         @click="emit('close')"
         class="absolute top-6 right-6 w-10 h-10 rounded-full border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all active:scale-95 cursor-pointer"
         title="Exit Kiosk Mode"

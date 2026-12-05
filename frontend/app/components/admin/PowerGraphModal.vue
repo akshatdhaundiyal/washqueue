@@ -188,7 +188,7 @@ const exportToCsv = () => {
 </script>
 
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+  <div v-if="isOpen" v-dialog="{ close: () => emit('close'), label: 'Power usage graph' }" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
     <div 
       class="rounded-[32px] p-6 max-w-3xl w-full space-y-5 border shadow-2xl transition-all animate-fadeIn"
       :class="darkMode ? 'bg-[#121824] border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'"

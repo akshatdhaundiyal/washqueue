@@ -124,12 +124,12 @@ defineExpose({
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h3 class="text-sm font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
-              PENDING_REGISTRATION_REQUESTS
+            <h3 class="text-sm font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
+              Pending registrations
             </h3>
             <span
               class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
-              :class="pendingUsers.length > 0 ? 'bg-amber-500 text-white animate-pulse' : (darkMode ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500')"
+              :class="pendingUsers.length > 0 ? 'bg-amber-500 text-amber-950 animate-pulse' : (darkMode ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600')"
             >
               {{ pendingUsers.length }} Awaiting Approval
             </span>

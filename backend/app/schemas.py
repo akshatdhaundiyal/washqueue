@@ -278,10 +278,12 @@ class AdminBookingResponse(BookingResponse):
     user_name: str
     user_email: Optional[str] = None
     room_number: Optional[str] = None
+    room_number: Optional[str] = None
 
 class AdminQueueResponse(QueueResponse):
     user_name: str
     user_email: Optional[str] = None
+    room_number: Optional[str] = None
     room_number: Optional[str] = None
 
 class AdminMachineDetailResponse(BaseModel):

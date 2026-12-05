@@ -84,7 +84,8 @@ async def get_admin_machines(hostel_id: Optional[str] = None, db: AsyncSession =
                 estimated_end_at=active_booking.estimated_end_at,
                 cleared_at=active_booking.cleared_at,
                 user_name=user_name,
-                user_email=user_email
+                user_email=user_email,
+                room_number=user.room_number if user else None
             )
 
         # 2. Resolve Queue user details
@@ -103,7 +104,8 @@ async def get_admin_machines(hostel_id: Optional[str] = None, db: AsyncSession =
                     position=q.position,
                     status=q.status,
                     user_name=user_name,
-                    user_email=user_email
+                    user_email=user_email,
+                    room_number=user.room_number if user else None
                 )
             )
 

@@ -139,8 +139,8 @@ onMounted(() => {
             <Building2 class="w-5 h-5" />
           </div>
           <div>
-            <h3 class="text-sm font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
-              HOSTEL_HALL_REGISTRY
+            <h3 class="text-sm font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
+              Hostel halls
             </h3>
             <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
               Multi-hostel partition management. Appliances, registrations, and queues are strictly partitioned per hostel.
@@ -216,8 +216,8 @@ onMounted(() => {
             <Server class="w-5 h-5" />
           </div>
           <div>
-            <h3 class="text-sm font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
-              LOCAL_HOSTEL_EDGE_GATEWAYS
+            <h3 class="text-sm font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
+              Hostel edge gateways
             </h3>
             <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
               Hostel LAN daemon bridges. Edge nodes poll smart plugs over local LAN and push state events to cloud.
@@ -293,7 +293,7 @@ onMounted(() => {
     <!-- Add Hostel Modal -->
     <div
       v-if="showAddHostelModal"
-      class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+      v-dialog="{ close: () => (showAddHostelModal = false), label: 'Add hostel' }" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
     >
       <div
         class="w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-4"
@@ -304,7 +304,7 @@ onMounted(() => {
             <Building2 class="w-4 h-4 text-sky-500" />
             <h3 class="text-sm font-mono font-bold">Add New Hostel Hall</h3>
           </div>
-          <button @click="showAddHostelModal = false" class="text-slate-400 hover:text-white cursor-pointer">
+          <button aria-label="Close" @click="showAddHostelModal = false" class="text-slate-400 hover:text-white cursor-pointer">
             <X class="w-4 h-4" />
           </button>
         </div>
@@ -315,8 +315,8 @@ onMounted(() => {
 
         <form @submit.prevent="handleCreateHostel" class="space-y-3 font-mono text-xs">
           <div>
-            <label class="block font-bold text-[11px] mb-1 text-slate-400">Hostel Full Name</label>
-            <input
+            <label class="block font-bold text-[11px] mb-1 text-slate-400" for="hostelmanagementsection-f1">Hostel Full Name</label>
+            <input id="hostelmanagementsection-f1"
               v-model="newHostel.name"
               type="text"
               required
@@ -327,8 +327,8 @@ onMounted(() => {
           </div>
 
           <div>
-            <label class="block font-bold text-[11px] mb-1 text-slate-400">Hostel Code / Identifier</label>
-            <input
+            <label class="block font-bold text-[11px] mb-1 text-slate-400" for="hostelmanagementsection-f2">Hostel Code / Identifier</label>
+            <input id="hostelmanagementsection-f2"
               v-model="newHostel.code"
               type="text"
               required
@@ -339,8 +339,8 @@ onMounted(() => {
           </div>
 
           <div>
-            <label class="block font-bold text-[11px] mb-1 text-slate-400">Description (Optional)</label>
-            <input
+            <label class="block font-bold text-[11px] mb-1 text-slate-400" for="hostelmanagementsection-f3">Description (Optional)</label>
+            <input id="hostelmanagementsection-f3"
               v-model="newHostel.description"
               type="text"
               placeholder="e.g. Senior Residence Wing"

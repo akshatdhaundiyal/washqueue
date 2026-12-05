@@ -14,8 +14,7 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: [
-          '"Plus Jakarta Sans"',
-          'Inter',
+          '"Atkinson Hyperlegible Next"',
           '-apple-system',
           'BlinkMacSystemFont',
           '"Segoe UI"',

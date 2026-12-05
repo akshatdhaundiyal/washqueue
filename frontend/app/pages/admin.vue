@@ -791,7 +791,7 @@ const exportQueryResults = () => {
         :machines-count="adminMachines.length"
         :plugs-count="smartPlugs.length"
         :db-target="dbTarget"
-        :users-count="allUsers.length"
+        :users-count="allUsers.filter(u => u.status === 'pending').length"
         :dark-mode="darkMode"
         @update:current-admin-tab="currentAdminTab = $event"
         @set-theme="setTheme($event)"
@@ -817,6 +817,7 @@ const exportQueryResults = () => {
           <div class="max-w-7xl mx-auto space-y-6">
             <!-- Collapsible Quick Metrics Banner -->
             <AdminMetricsBanner
+              v-if="currentAdminTab === 'fleet' || currentAdminTab === 'iot'"
               :dark-mode="darkMode"
               :is-ws-connected="isWsConnected"
               :total-live-power="totalLivePower"
@@ -979,7 +980,7 @@ const exportQueryResults = () => {
     />
 
     <!-- ADD MACHINE MODAL -->
-    <div v-if="isAddMachineModalOpen" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+    <div v-if="isAddMachineModalOpen" v-dialog="{ close: () => (isAddMachineModalOpen = false), label: 'Add machine' }" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
       <div 
         class="rounded-[28px] p-6 max-w-sm w-full space-y-4 border shadow-2xl transition-all animate-fadeIn"
         :class="darkMode ? 'bg-[#121824] border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'"
@@ -995,8 +996,8 @@ const exportQueryResults = () => {
 
         <form @submit.prevent="saveNewMachine" class="space-y-4 font-mono text-xs">
           <div>
-            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">Machine Name</label>
-            <input 
+            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="admin-f1">Machine Name</label>
+            <input id="admin-f1" 
               v-model="newMachineName" 
               required 
               placeholder="e.g. Washer 2 or Dryer 1" 
@@ -1006,8 +1007,8 @@ const exportQueryResults = () => {
           </div>
 
           <div>
-            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">Assigned Hostel Hall</label>
-            <select
+            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="admin-f2">Assigned Hostel Hall</label>
+            <select id="admin-f2"
               v-model="newMachineHostelId"
               required
               class="w-full rounded-xl p-2.5 border focus:outline-none focus:border-emerald-500 cursor-pointer"

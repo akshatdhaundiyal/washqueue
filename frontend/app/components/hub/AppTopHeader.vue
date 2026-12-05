@@ -20,6 +20,10 @@ const props = defineProps({
   formattedDate: {
     type: String,
     required: true
+  },
+  plugSummary: {
+    type: String,
+    default: ''
   }
 })
 
@@ -124,7 +128,7 @@ const emit = defineEmits(['open-settings', 'view-profile', 'notify-click'])
         <span class="text-slate-300 dark:text-slate-700">•</span>
         <div class="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-800/80 px-2.5 py-1 rounded-full border border-slate-200/80 dark:border-slate-700 shadow-2xs">
           <Sparkle class="w-3.5 h-3.5 text-amber-500" />
-          <span>Smart Plug Telemetry Connected</span>
+          <span>{{ plugSummary }}</span>
         </div>
       </div>
 

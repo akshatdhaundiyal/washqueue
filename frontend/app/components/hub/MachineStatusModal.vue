@@ -91,7 +91,7 @@ const estimatedFinishTime = computed(() => {
 <template>
   <div
     v-if="isOpen && machine"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs animate-fadeIn"
+    v-dialog="{ close: () => emit('close'), label: 'Machine details' }" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs animate-fadeIn"
     @click.self="emit('close')"
   >
     <div
@@ -157,7 +157,7 @@ const estimatedFinishTime = computed(() => {
           </div>
         </div>
 
-        <button
+        <button aria-label="Close"
           @click="emit('close')"
           :class="[
             'p-2 rounded-full transition-all',
