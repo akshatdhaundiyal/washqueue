@@ -60,7 +60,7 @@ const onSubmit = () => {
         <button 
           @click="emit('close')" 
           class="font-mono transition p-1.5 rounded-lg"
-          :class="darkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'"
+          :class="darkMode ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-700 hover:bg-slate-100'"
         >✕</button>
       </div>
 

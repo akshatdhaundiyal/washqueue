@@ -119,12 +119,12 @@ const emit = defineEmits(['check-overdue', 'force-clear', 'add-machine', 'delete
             <div class="flex items-center gap-1.5">
               <span 
                 v-if="machine.hostel_id"
-                class="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase bg-sky-500/15 text-sky-400 border border-sky-500/30"
+                class="px-1.5 py-0.5 rounded-full text-xs font-mono font-bold uppercase bg-sky-500/15 text-sky-400 border border-sky-500/30"
               >
                 {{ machine.hostel_id }}
               </span>
               <span 
-                class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase border"
+                class="px-2 py-0.5 rounded-full text-xs font-mono font-bold uppercase border"
                 :class="{
                   'bg-emerald-500/20 text-emerald-500 border-emerald-500/30': machine.status === 'available',
                   'bg-rose-500/20 text-rose-400 border-rose-500/30': machine.status === 'in_use',
@@ -148,41 +148,41 @@ const emit = defineEmits(['check-overdue', 'force-clear', 'add-machine', 'delete
                 <span :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Room:</span>
                 <span class="font-bold text-sky-500">{{ machine.active_booking.room_number || '—' }}</span>
               </div>
-              <div class="flex items-center justify-between text-[11px]">
+              <div class="flex items-center justify-between text-xs">
                 <span :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Started:</span>
                 <span :class="darkMode ? 'text-zinc-300' : 'text-slate-600'">{{ formatTime(machine.active_booking.started_at) }}</span>
               </div>
             </div>
-            <div v-else class="text-center py-2 italic text-[11px]" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+            <div v-else class="text-center py-2 italic text-xs" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
               No active booking
             </div>
           </div>
 
           <!-- Associated Smart Plug -->
           <div class="mb-3 text-xs font-mono">
-            <span class="text-[10px] uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Smart Plug Node:</span>
+            <span class="text-xs uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Smart Plug Node:</span>
             <span v-if="machine.smart_plug" class="font-bold text-emerald-500 flex items-center gap-1 mt-0.5">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               {{ machine.smart_plug.device_id.slice(0, 10) }}... ({{ machine.smart_plug.ip_address }})
             </span>
-            <span v-else class="italic text-[11px]" :class="darkMode ? 'text-zinc-500' : 'text-slate-400'">No smart plug linked</span>
+            <span v-else class="italic text-xs" :class="darkMode ? 'text-zinc-500' : 'text-slate-600'">No smart plug linked</span>
           </div>
 
           <!-- Queue Waitlist -->
           <div class="border-t pt-3 text-xs font-mono" :class="darkMode ? 'border-white/10' : 'border-slate-100'">
-            <span class="text-[10px] uppercase block mb-1" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+            <span class="text-xs uppercase block mb-1" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
               Waitlist Queue ({{ machine.queue?.length || 0 }})
             </span>
             <div v-if="machine.queue && machine.queue.length > 0" class="space-y-1">
-              <div v-for="q in machine.queue" :key="q.user_id" class="flex justify-between text-[11px]">
+              <div v-for="q in machine.queue" :key="q.user_id" class="flex justify-between text-xs">
                 <span :class="darkMode ? 'text-zinc-300' : 'text-slate-700'">
                   #{{ q.position }} {{ q.user_name }}
-                  <span v-if="q.joined_at" class="text-[10px] text-slate-400 font-normal">({{ formatTime(q.joined_at) }})</span>
+                  <span v-if="q.joined_at" class="text-xs text-slate-600 dark:text-slate-400 font-normal">({{ formatTime(q.joined_at) }})</span>
                 </span>
-                <span class="text-[10px] uppercase" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">{{ q.status }}</span>
+                <span class="text-xs uppercase" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">{{ q.status }}</span>
               </div>
             </div>
-            <p v-else class="text-[11px] italic" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Queue is empty</p>
+            <p v-else class="text-xs italic" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Queue is empty</p>
           </div>
         </div>
 
@@ -195,7 +195,7 @@ const emit = defineEmits(['check-overdue', 'force-clear', 'add-machine', 'delete
           >
             Force Clear Machine
           </button>
-          <div v-else class="text-center text-[11px] font-mono text-emerald-500 py-1 font-bold">
+          <div v-else class="text-center text-xs font-mono text-emerald-500 py-1 font-bold">
             ✓ Ready for Use
           </div>
         </div>

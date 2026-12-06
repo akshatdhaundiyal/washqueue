@@ -59,14 +59,14 @@ const emit = defineEmits(['update:currentAdminTab', 'set-theme', 'lock-session']
           class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border transition-colors"
           :class="darkMode ? 'bg-slate-800/40 border-slate-700/60' : 'bg-emerald-50/70 border-emerald-200/80'"
         >
-          <div class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+          <div class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
             <Shield class="w-3.5 h-3.5" />
           </div>
           <div class="min-w-0 flex-1">
-            <span class="text-[11px] font-bold text-slate-800 dark:text-slate-200 block truncate leading-tight">
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block truncate leading-tight">
               {{ institutionName }}
             </span>
-            <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 block truncate">
+            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 block truncate">
               Operator Console • {{ hostelName }}
             </span>
           </div>
@@ -91,7 +91,7 @@ const emit = defineEmits(['update:currentAdminTab', 'set-theme', 'lock-session']
           </div>
           <span
             :class="[
-              'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full tabular-nums',
+              'text-xs font-mono font-bold px-2 py-0.5 rounded-full tabular-nums',
               currentAdminTab === 'fleet'
                 ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900'
                 : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
@@ -117,7 +117,7 @@ const emit = defineEmits(['update:currentAdminTab', 'set-theme', 'lock-session']
           </div>
           <span
             :class="[
-              'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full tabular-nums',
+              'text-xs font-mono font-bold px-2 py-0.5 rounded-full tabular-nums',
               currentAdminTab === 'iot'
                 ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900'
                 : 'bg-amber-50 text-amber-700 border border-amber-200/60 dark:bg-amber-500/15 dark:text-amber-400'
@@ -143,7 +143,7 @@ const emit = defineEmits(['update:currentAdminTab', 'set-theme', 'lock-session']
           </div>
           <span
             :class="[
-              'text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full',
+              'text-xs font-mono font-bold uppercase px-2 py-0.5 rounded-full',
               currentAdminTab === 'database'
                 ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900'
                 : 'bg-sky-50 text-sky-700 border border-sky-200/60 dark:bg-sky-500/15 dark:text-sky-400'
@@ -171,7 +171,7 @@ const emit = defineEmits(['update:currentAdminTab', 'set-theme', 'lock-session']
             v-if="usersCount > 0"
             :aria-label="`${usersCount} registrations awaiting approval`"
             :class="[
-              'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full tabular-nums',
+              'text-xs font-mono font-bold px-2 py-0.5 rounded-full tabular-nums',
               currentAdminTab === 'users'
                 ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900'
                 : 'bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30'
@@ -186,14 +186,14 @@ const emit = defineEmits(['update:currentAdminTab', 'set-theme', 'lock-session']
     <!-- Sidebar Bottom: Theme Switcher & Lock -->
     <div class="space-y-3 pt-4 border-t border-slate-200/80 dark:border-slate-800/80">
       <!-- Theme Switcher -->
-      <div class="flex items-center justify-between px-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+      <div class="flex items-center justify-between px-2 text-xs font-medium text-slate-600 dark:text-slate-400">
         <span>Theme</span>
         <div class="flex items-center p-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80">
           <button
             @click="emit('set-theme', 'light')"
             :class="[
               'p-1.5 rounded-full transition-all',
-              !darkMode ? 'bg-white text-amber-500 shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-white'
+              !darkMode ? 'bg-white text-amber-700 shadow-xs' : 'text-slate-600 hover:text-slate-700 dark:hover:text-white'
             ]"
             title="Light Mode"
           >
@@ -203,7 +203,7 @@ const emit = defineEmits(['update:currentAdminTab', 'set-theme', 'lock-session']
             @click="emit('set-theme', 'dark')"
             :class="[
               'p-1.5 rounded-full transition-all',
-              darkMode ? 'bg-slate-900 text-sky-400 shadow-xs' : 'text-slate-400 hover:text-slate-700'
+              darkMode ? 'bg-slate-900 text-sky-400 shadow-xs' : 'text-slate-600 hover:text-slate-700'
             ]"
             title="Dark Mode"
           >

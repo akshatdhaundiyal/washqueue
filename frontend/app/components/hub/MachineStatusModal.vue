@@ -83,7 +83,8 @@ const startedAtFormatted = computed(() => {
 })
 
 const estimatedFinishTime = computed(() => {
-  const rem = props.machine?.remainingMinutes || 30
+  const rem = props.machine?.remainingMinutes
+  if (rem == null) return null
   return formatTime(new Date(Date.now() + rem * 60 * 1000))
 })
 </script>
@@ -125,17 +126,17 @@ const estimatedFinishTime = computed(() => {
             :class="[
               'w-11 h-11 rounded-2xl flex items-center justify-center',
               isMyMachine
-                ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                ? 'bg-sky-500/10 text-sky-700 dark:text-sky-400'
                 : machine.status === 'offline'
-                ? 'bg-slate-500/10 text-slate-400 dark:text-slate-500 border border-slate-500/20'
+                ? 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20'
                 : machine.status === 'uncollected'
-                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
                 : machine.status === 'in-use'
-                ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                ? 'bg-sky-500/10 text-sky-700 dark:text-sky-400'
+                : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
             ]"
           >
-            <PowerOff v-if="machine.status === 'offline'" class="w-5 h-5 text-slate-400 dark:text-slate-500" />
+            <PowerOff v-if="machine.status === 'offline'" class="w-5 h-5 text-slate-600 dark:text-slate-400" />
             <Clock v-else-if="machine.status === 'uncollected'" class="w-5 h-5 text-amber-500" />
             <Disc v-else :class="['w-5 h-5', machine.status === 'in-use' ? 'animate-spin text-sky-500' : '']" />
           </div>
@@ -146,12 +147,12 @@ const estimatedFinishTime = computed(() => {
               </h3>
               <span
                 v-if="isMyMachine"
-                class="text-[9px] px-2 py-0.5 rounded-full bg-sky-500 text-white font-extrabold uppercase tracking-wide"
+                class="text-xs px-2 py-0.5 rounded-full bg-sky-500 text-white font-extrabold uppercase tracking-wide"
               >
                 Your Load
               </span>
             </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400">
+            <p class="text-xs text-slate-600 dark:text-slate-400">
               {{ machine.location }} • {{ machine.type === 'washer' ? 'Front-Load Washer' : 'Heat-Pump Dryer' }}
             </p>
           </div>
@@ -178,21 +179,21 @@ const estimatedFinishTime = computed(() => {
           ]"
         >
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <span class="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
               Current Cycle Stage
             </span>
             <span
               :class="[
-                'text-[11px] font-bold px-3 py-0.5 rounded-full border',
-                machine.stageBadgeClass || 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20'
+                'text-xs font-bold px-3 py-0.5 rounded-full border',
+                machine.stageBadgeClass || 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20'
               ]"
             >
-              {{ machine.cycleStage || (machine.status === 'available' ? '✨ Ready for Wash' : '🌀 Active Washing') }}
+              {{ machine.cycleStage || (machine.status === 'available' ? 'Ready to use' : 'In use') }}
             </span>
           </div>
 
           <!-- Offline State -->
-          <div v-if="machine.status === 'offline'" class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
+          <div v-if="machine.status === 'offline'" class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 font-medium">
             <PowerOff class="w-4 h-4 shrink-0 text-slate-400" />
             <span>Smart plug is unplugged or offline. This appliance is unavailable for booking.</span>
           </div>
@@ -205,25 +206,26 @@ const estimatedFinishTime = computed(() => {
                 :style="{ width: `${progressPercent}%` }"
               />
             </div>
-            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 font-mono tabular-nums flex-wrap gap-1">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400 font-mono tabular-nums flex-wrap gap-1">
               <span>
                 {{ machine.isOn ? `${machine.runningMinutes}m elapsed` : 'Waiting to start' }}
                 <template v-if="startedAtFormatted"> (Booked {{ startedAtFormatted }})</template>
               </span>
-              <span class="text-emerald-600 dark:text-emerald-400 font-bold">
-                ~{{ machine.remainingMinutes || 30 }}m left (Ready ~{{ estimatedFinishTime }})
+              <span v-if="machine.remainingMinutes != null" class="text-emerald-700 dark:text-emerald-400 font-bold">
+                {{ machine.remainingMinutes > 0 ? `About ${machine.remainingMinutes}m left (estimate, ready around ${estimatedFinishTime})` : 'Taking longer than a usual cycle' }}
               </span>
+              <span v-else class="font-bold">Progress is not tracked for this machine</span>
             </div>
           </div>
 
           <!-- Finished Uncollected State -->
-          <div v-else-if="machine.status === 'uncollected'" class="flex items-center gap-2.5 text-xs text-amber-600 dark:text-amber-400 font-medium">
+          <div v-else-if="machine.status === 'uncollected'" class="flex items-center gap-2.5 text-xs text-amber-700 dark:text-amber-400 font-medium">
             <Clock class="w-4 h-4 shrink-0" />
             <span>Cycle completed <strong class="font-mono font-bold">{{ machine.finishedAgoMin }} mins ago</strong>. Clean clothes ready for pickup.</span>
           </div>
 
           <!-- Available State -->
-          <div v-else class="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+          <div v-else class="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400 font-medium">
             <Sparkles class="w-4 h-4 shrink-0" />
             <span>Appliance is idle, clean, and ready for an immediate 45-minute cycle.</span>
           </div>
@@ -244,7 +246,7 @@ const estimatedFinishTime = computed(() => {
                 Virtual Waitlist
               </h4>
             </div>
-            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+            <span class="text-xs font-bold text-slate-600 dark:text-slate-400 font-mono tabular-nums">
               {{ waitingCount === 0 ? 'No queue' : `${waitingCount} waiting` }}
             </span>
           </div>
@@ -255,7 +257,7 @@ const estimatedFinishTime = computed(() => {
               <p class="text-xs font-bold text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
                 <Check class="w-3.5 h-3.5" /> You are in line!
               </p>
-              <p class="text-[11px] text-sky-600 dark:text-sky-400">
+              <p class="text-xs text-sky-700 dark:text-sky-400">
                 Queue position: <strong class="font-mono font-bold">#{{ userQueuePosition }}</strong>. You'll receive an in-app alert when this machine is free.
               </p>
             </div>
@@ -269,7 +271,7 @@ const estimatedFinishTime = computed(() => {
 
           <!-- If user is NOT in line yet -->
           <div v-else class="flex items-center justify-between gap-3">
-            <p class="text-xs text-slate-500 dark:text-slate-400">
+            <p class="text-xs text-slate-600 dark:text-slate-400">
               Reserve your spot. You will be notified the second this cycle finishes.
             </p>
             <button
@@ -286,7 +288,7 @@ const estimatedFinishTime = computed(() => {
           <!-- Offline Notice -->
           <div
             v-if="machine.status === 'offline'"
-            class="w-full py-3.5 px-5 rounded-2xl text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2"
+            class="w-full py-3.5 px-5 rounded-2xl text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center justify-center gap-2"
           >
             <PowerOff class="w-4 h-4" /> Appliance Offline (Smart Plug Unplugged)
           </div>
@@ -317,7 +319,7 @@ const estimatedFinishTime = computed(() => {
             :class="[
               'w-full py-3 px-5 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2',
               machine.myBuzzed
-                ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-default'
+                ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 cursor-default'
                 : 'border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
             ]"
           >
@@ -333,7 +335,7 @@ const estimatedFinishTime = computed(() => {
             :class="[
               'w-full py-3.5 px-5 rounded-2xl text-xs sm:text-sm font-bold shadow-xs transition-all flex items-center justify-center gap-2',
               machine.myBuzzed
-                ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-default'
+                ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 cursor-default'
                 : 'bg-amber-500 hover:bg-amber-600 text-white hover:scale-[1.01] active:scale-95'
             ]"
           >
@@ -343,7 +345,7 @@ const estimatedFinishTime = computed(() => {
         </div>
 
         <!-- 4. Hostel Privacy Assurance Badge -->
-        <div class="flex items-center gap-2 text-[11px] text-slate-400 dark:text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
           <ShieldCheck class="w-4 h-4 text-emerald-500 shrink-0" />
           <span>All peer buzzes and queue positions are completely anonymous to protect resident privacy.</span>
         </div>

@@ -60,7 +60,7 @@ const handleSubmit = () => {
     <form @submit.prevent="handleSubmit" class="space-y-3.5 pt-1">
       <!-- Hostel Block Selector -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1" for="residentloginform-f1">
+        <label class="text-xs font-bold text-slate-600 dark:text-slate-400 block mb-1" for="residentloginform-f1">
           Hostel / Residence Block
         </label>
         <div class="relative">
@@ -80,7 +80,7 @@ const handleSubmit = () => {
 
       <!-- Room Number -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1" for="residentloginform-f2">
+        <label class="text-xs font-bold text-slate-600 dark:text-slate-400 block mb-1" for="residentloginform-f2">
           Room Number
         </label>
         <input id="residentloginform-f2"
@@ -99,8 +99,8 @@ const handleSubmit = () => {
 
       <!-- Full Name (Optional for double-sharing rooms) -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1" for="residentloginform-f3">
-          Resident Name <span class="font-normal text-slate-400">(Optional for single rooms)</span>
+        <label class="text-xs font-bold text-slate-600 dark:text-slate-400 block mb-1" for="residentloginform-f3">
+          Resident Name <span class="font-normal text-slate-600 dark:text-slate-400">(Optional for single rooms)</span>
         </label>
         <input id="residentloginform-f3"
           v-model="residentName"
@@ -118,7 +118,7 @@ const handleSubmit = () => {
       <!-- Password -->
       <div>
         <div class="flex items-center justify-between mb-1">
-          <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block" for="residentloginform-f4">
+          <label class="text-xs font-bold text-slate-600 dark:text-slate-400 block" for="residentloginform-f4">
             Password
           </label>
         </div>
@@ -138,7 +138,7 @@ const handleSubmit = () => {
           <button
             type="button"
             @click="showPassword = !showPassword"
-            class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+            class="absolute right-3 top-2.5 text-slate-600 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
           >
             <EyeOff v-if="showPassword" class="w-4 h-4" />
             <Eye v-else class="w-4 h-4" />
@@ -159,12 +159,12 @@ const handleSubmit = () => {
 
     <!-- Bottom Affordances -->
     <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-center space-y-2">
-      <p class="text-[11px] text-slate-500 dark:text-slate-400">
+      <p class="text-xs text-slate-600 dark:text-slate-400">
         New resident without an account?
         <button
           type="button"
           @click="emit('switch-to-register')"
-          class="text-sky-600 dark:text-sky-400 font-bold hover:underline ml-1 inline-flex items-center gap-1 cursor-pointer"
+          class="text-sky-700 dark:text-sky-400 font-bold hover:underline ml-1 inline-flex items-center gap-1 cursor-pointer"
         >
           <QrCode v-if="requireQrOnboarding" class="w-3 h-3" />
           <User v-else class="w-3 h-3" />
@@ -176,7 +176,7 @@ const handleSubmit = () => {
         <button
           type="button"
           @click="emit('switch-to-admin')"
-          class="text-[11px] text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold transition inline-flex items-center gap-1 cursor-pointer"
+          class="text-xs text-slate-600 hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold transition inline-flex items-center gap-1 cursor-pointer"
         >
           <Shield class="w-3 h-3 text-emerald-500" />
           <span>Hostel Staff / Operator Login →</span>

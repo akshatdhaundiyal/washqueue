@@ -1,4 +1,5 @@
 <script setup>
+import CommonConfirmDialog from '~/components/common/ConfirmDialog.vue'
 import { ref, onMounted } from 'vue'
 import {
   Clock,
@@ -64,16 +65,24 @@ const approveUser = async (user) => {
     emit('refresh-needed')
   } catch (err) {
     console.error('Failed to approve registration:', err)
-    alert(err.data?.detail || 'Failed to approve registration.')
+    actionError.value = err.data?.detail || 'Failed to approve registration.'
   } finally {
     actionInProgressId.value = null
   }
 }
 
-const rejectUser = async (user) => {
+const rejectTarget = ref(null)
+const actionError = ref('')
+
+const rejectUser = (user) => {
   if (!props.adminPin || actionInProgressId.value) return
-  const reason = prompt(`Optional: Enter rejection reason for Room ${user.room_number} (${user.name}):`, 'Room mismatch or duplicate registration')
-  if (reason === null) return
+  actionError.value = ''
+  rejectTarget.value = user
+}
+
+const confirmReject = async (reason) => {
+  const user = rejectTarget.value
+  if (!user) return
 
   actionInProgressId.value = user.id
   try {
@@ -84,12 +93,13 @@ const rejectUser = async (user) => {
       headers: { 'X-Admin-PIN': props.adminPin },
       body: { reason }
     })
+    rejectTarget.value = null
     await fetchPendingUsers()
     emit('user-rejected', user)
     emit('refresh-needed')
   } catch (err) {
     console.error('Failed to reject registration:', err)
-    alert(err.data?.detail || 'Failed to reject registration.')
+    actionError.value = err.data?.detail || 'Failed to reject registration.'
   } finally {
     actionInProgressId.value = null
   }
@@ -128,13 +138,13 @@ defineExpose({
               Pending registrations
             </h3>
             <span
-              class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
+              class="px-2 py-0.5 rounded-full text-xs font-mono font-bold"
               :class="pendingUsers.length > 0 ? 'bg-amber-500 text-amber-950 animate-pulse' : (darkMode ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600')"
             >
               {{ pendingUsers.length }} Awaiting Approval
             </span>
           </div>
-          <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+          <p class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
             New hostel residents who registered and are awaiting operator authorization.
           </p>
         </div>
@@ -154,7 +164,7 @@ defineExpose({
     <!-- Pending List Content -->
     <div v-if="pendingUsers.length === 0" class="py-5 text-center text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
       <p class="font-medium">No pending registration requests at this time.</p>
-      <p class="text-[10px] text-slate-500 dark:text-slate-600 mt-1">When students sign up for your hostel, their room requests appear here for approval.</p>
+      <p class="text-xs text-slate-500 dark:text-slate-600 mt-1">When students sign up for your hostel, their room requests appear here for approval.</p>
     </div>
 
     <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -168,11 +178,11 @@ defineExpose({
           <div>
             <div class="flex items-center gap-2">
               <span class="font-bold text-sm" :class="darkMode ? 'text-white' : 'text-slate-900'">{{ user.name }}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-500/15 text-sky-500 border border-sky-500/30">
+              <span class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-sky-500/15 text-sky-500 border border-sky-500/30">
                 Room {{ user.room_number }}
               </span>
             </div>
-            <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1.5 space-y-0.5">
+            <div class="text-xs font-mono text-slate-600 dark:text-slate-400 mt-1.5 space-y-0.5">
               <p v-if="user.phone" class="flex items-center gap-1.5">
                 <span>📱 Mobile:</span>
                 <strong class="text-slate-700 dark:text-slate-200">{{ user.phone }}</strong>
@@ -181,13 +191,13 @@ defineExpose({
                 <span>🏢 Hall:</span>
                 <span>{{ user.hostel || hostelName }}</span>
               </p>
-              <p class="text-[10px] text-slate-400">
+              <p class="text-xs text-slate-400">
                 Requested: {{ formatDateTime(user.created_at) }}
               </p>
             </div>
           </div>
 
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-500 border border-amber-500/30 shrink-0">
+          <span class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-500/20 text-amber-500 border border-amber-500/30 shrink-0">
             Pending
           </span>
         </div>
@@ -214,5 +224,21 @@ defineExpose({
         </div>
       </div>
     </div>
+
+    <p v-if="actionError && !rejectTarget" role="alert" class="text-sm font-semibold text-rose-700 dark:text-rose-400">{{ actionError }}</p>
+
+    <CommonConfirmDialog
+      :open="!!rejectTarget"
+      :title="rejectTarget ? `Reject ${rejectTarget.name}?` : ''"
+      :message="rejectTarget ? `Room ${rejectTarget.room_number} will not be able to sign in. You can add a reason.` : ''"
+      confirm-label="Reject registration"
+      danger
+      input-label="Reason (optional)"
+      input-default="Room mismatch or duplicate registration"
+      :busy="!!actionInProgressId"
+      :error="actionError"
+      @confirm="confirmReject"
+      @cancel="rejectTarget = null"
+    />
   </div>
 </template>

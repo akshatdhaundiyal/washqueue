@@ -44,7 +44,7 @@ const { selectedTimezone, getTimezoneAbbr, getTimezoneOffsetStr } = useAppTimezo
         </div>
         <div>
           <span class="text-sm font-bold text-slate-900 dark:text-white block leading-none">Admin Console</span>
-          <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">Block B Operator • {{ getTimezoneAbbr() }}</span>
+          <span class="text-xs text-emerald-700 dark:text-emerald-400 font-bold">Block B Operator • {{ getTimezoneAbbr() }}</span>
         </div>
       </div>
 
@@ -59,7 +59,7 @@ const { selectedTimezone, getTimezoneAbbr, getTimezoneOffsetStr } = useAppTimezo
         </button>
         <button
           @click="emit('lock-session')"
-          class="w-9 h-9 rounded-full border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center text-rose-600 dark:text-rose-400"
+          class="w-9 h-9 rounded-full border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center text-rose-700 dark:text-rose-400"
           title="Lock"
         >
           <Lock class="w-3.5 h-3.5" />
@@ -79,14 +79,14 @@ const { selectedTimezone, getTimezoneAbbr, getTimezoneOffsetStr } = useAppTimezo
         <span class="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
           {{ currentAdminTab === 'fleet' ? 'Fleet & Bookings Hub' : currentAdminTab === 'iot' ? 'Smart Plugs & Tuya IoT Nodes' : currentAdminTab === 'database' ? 'Database Management Portal' : 'Users & Permissions' }}
         </span>
-        <span class="text-slate-300 dark:text-slate-700">•</span>
+        <span class="text-slate-600 dark:text-slate-700">•</span>
         <div class="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border bg-white dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700 shadow-2xs">
           <span class="w-2 h-2 rounded-full" :class="isWsConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'" />
           <span class="text-slate-600 dark:text-slate-400">
             {{ isWsConnected ? 'Local Edge WebSocket Live (<10ms)' : 'Polling Active' }}
           </span>
         </div>
-        <span class="text-slate-300 dark:text-slate-700">•</span>
+        <span class="text-slate-600 dark:text-slate-700">•</span>
         <div 
           class="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border bg-white dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700 shadow-2xs"
           :title="`Active System Timezone: ${selectedTimezone}`"
@@ -129,7 +129,7 @@ const { selectedTimezone, getTimezoneAbbr, getTimezoneOffsetStr } = useAppTimezo
         <!-- Lock Session Button -->
         <button
           @click="emit('lock-session')"
-          class="p-2 rounded-full border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 hover:scale-105 transition-all"
+          class="p-2 rounded-full border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 hover:scale-105 transition-all"
           title="Lock Admin Session"
         >
           <Lock class="w-4 h-4" />

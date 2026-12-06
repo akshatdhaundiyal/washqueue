@@ -50,7 +50,7 @@ const { institutionName, institutionShort, institutionLogo, hostelName, hostelLo
         <div
           v-if="showOrg"
           class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center overflow-hidden"
-          :class="darkMode ? 'bg-slate-800 text-sky-400 border border-slate-700' : 'bg-slate-100 text-sky-600 border border-slate-200/80 shadow-2xs'"
+          :class="darkMode ? 'bg-slate-800 text-sky-400 border border-slate-700' : 'bg-slate-100 text-sky-700 border border-slate-200/80 shadow-2xs'"
         >
           <img
             v-if="institutionLogo"
@@ -78,7 +78,7 @@ const { institutionName, institutionShort, institutionLogo, hostelName, hostelLo
           <!-- Hostel / Residence Hall Name -->
           <div
             v-if="showHostel"
-            class="flex items-center gap-1.5 mt-0.5 text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate"
+            class="flex items-center gap-1.5 mt-0.5 text-xs sm:text-[11px] font-semibold text-slate-600 dark:text-slate-400 truncate"
           >
             <img
               v-if="hostelLogo"
@@ -86,8 +86,8 @@ const { institutionName, institutionShort, institutionLogo, hostelName, hostelLo
               alt="Hostel Logo"
               class="w-3.5 h-3.5 rounded object-cover shrink-0"
             />
-            <span class="truncate text-sky-600 dark:text-sky-400 font-bold">{{ hostelName }}</span>
-            <span v-if="!compact" class="text-slate-300 dark:text-slate-700 shrink-0">•</span>
+            <span class="truncate text-sky-700 dark:text-sky-400 font-bold">{{ hostelName }}</span>
+            <span v-if="!compact" class="text-slate-600 dark:text-slate-700 shrink-0">•</span>
             <span v-if="!compact" class="truncate hidden lg:inline">{{ hubLocation }}</span>
           </div>
         </div>

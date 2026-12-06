@@ -165,7 +165,7 @@ const handleSubmitSetup = async () => {
           </div>
           <div>
             <h2 class="text-base font-bold tracking-tight">WashQueue Initial Setup Wizard</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">
+            <p class="text-xs text-slate-600 dark:text-slate-400">
               Database is ready. Configure your institution and first hostel to launch.
             </p>
           </div>
@@ -289,7 +289,7 @@ const handleSubmitSetup = async () => {
               class="w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium uppercase focus:outline-none focus:ring-2 focus:ring-sky-500/20"
               :class="darkMode ? 'bg-slate-900 border-slate-700 text-white focus:border-sky-500' : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-sky-500'"
             />
-            <p class="text-[11px] text-slate-400 mt-1">Used for student URL routing and Edge Bridge synchronization.</p>
+            <p class="text-xs text-slate-400 mt-1">Used for student URL routing and Edge Bridge synchronization.</p>
           </div>
         </div>
 

@@ -320,7 +320,7 @@ const handleSave = async () => {
               <Sliders class="w-3.5 h-3.5" />
               <span>Calibration studio</span>
             </span>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full border bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full border bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
               Zero-Code Tuning
             </span>
           </div>
@@ -349,7 +349,7 @@ const handleSave = async () => {
               <Sparkles class="w-3.5 h-3.5 text-amber-400" />
               <span>Washing Machine Profiles & Presets</span>
             </span>
-            <span v-if="detectedProfile" class="text-[10px] font-mono px-2 py-0.5 rounded-full border bg-sky-500/20 text-sky-400 border-sky-500/30 animate-pulse">
+            <span v-if="detectedProfile" class="text-xs font-mono px-2 py-0.5 rounded-full border bg-sky-500/20 text-sky-400 border-sky-500/30 animate-pulse">
               {{ detectedProfile }}
             </span>
           </div>
@@ -359,7 +359,7 @@ const handleSave = async () => {
             <button
               type="button"
               @click="runAutoCalibrate"
-              class="px-2.5 py-1 text-[11px] font-mono font-bold rounded-xl border transition flex items-center gap-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/30 active:scale-95 shadow-xs"
+              class="px-2.5 py-1 text-xs font-mono font-bold rounded-xl border transition flex items-center gap-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/30 active:scale-95 shadow-xs"
               title="Analyzes the loaded power curve to auto-calculate baseline standby, soak window, and running cutoff"
             >
               <span>⚡</span>
@@ -368,7 +368,7 @@ const handleSave = async () => {
             <button
               type="button"
               @click="handleSimulateCycle"
-              class="px-2.5 py-1 text-[11px] font-mono font-bold rounded-xl border transition flex items-center gap-1.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border-sky-500/30 active:scale-95 shadow-xs"
+              class="px-2.5 py-1 text-xs font-mono font-bold rounded-xl border transition flex items-center gap-1.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border-sky-500/30 active:scale-95 shadow-xs"
               title="Inject a realistic synthetic wash cycle to test the tuner without running physical appliances"
             >
               <span>🧪</span>
@@ -377,7 +377,7 @@ const handleSave = async () => {
             <button
               type="button"
               @click="exportToCsv"
-              class="px-2.5 py-1 text-[11px] font-mono font-bold rounded-xl border transition flex items-center gap-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/30 active:scale-95 shadow-xs"
+              class="px-2.5 py-1 text-xs font-mono font-bold rounded-xl border transition flex items-center gap-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/30 active:scale-95 shadow-xs"
               title="Download full telemetry readings on this graph as CSV / Excel spreadsheet"
             >
               <Download class="w-3.5 h-3.5" />
@@ -399,11 +399,11 @@ const handleSave = async () => {
               <span v-if="selectedPreset === preset.id" class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
             </div>
             <div>
-              <h4 class="text-[11px] font-mono font-bold leading-tight" :class="darkMode ? 'text-white' : 'text-slate-900'">{{ preset.name }}</h4>
-              <span v-if="preset.run !== null" class="text-[9px] font-mono block mt-0.5" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+              <h4 class="text-xs font-mono font-bold leading-tight" :class="darkMode ? 'text-white' : 'text-slate-900'">{{ preset.name }}</h4>
+              <span v-if="preset.run !== null" class="text-xs font-mono block mt-0.5" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
                 {{ preset.run }}W / {{ preset.soak }}s
               </span>
-              <span v-else class="text-[9px] font-mono block mt-0.5" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Manual</span>
+              <span v-else class="text-xs font-mono block mt-0.5" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Manual</span>
             </div>
           </button>
         </div>
@@ -413,22 +413,22 @@ const handleSave = async () => {
       <div class="p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#070a10] border-white/10 text-white font-mono text-xs">
         <div class="flex items-center gap-3">
           <div class="p-2 rounded-xl bg-white/5 border border-white/10 text-center min-w-[70px]">
-            <span class="text-[9px] uppercase text-slate-400 block">Live Load</span>
+            <span class="text-xs uppercase text-slate-400 block">Live Load</span>
             <span class="text-sm font-black text-emerald-400 tabular-nums">{{ currentPowerW }} W</span>
           </div>
 
           <div>
             <div class="flex items-center gap-2">
-              <span class="text-[10px] uppercase text-slate-400">Inferred State:</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border" :class="simulatedState.color">
+              <span class="text-xs uppercase text-slate-400">Inferred State:</span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold uppercase border" :class="simulatedState.color">
                 {{ simulatedState.label }}
               </span>
             </div>
-            <p class="text-[11px] text-slate-300 mt-0.5">{{ simulatedState.description }}</p>
+            <p class="text-xs text-slate-300 mt-0.5">{{ simulatedState.description }}</p>
           </div>
         </div>
 
-        <div class="text-[10px] text-zinc-400 sm:text-right">
+        <div class="text-xs text-zinc-400 sm:text-right">
           <span class="block">Debounce Timer: <strong class="text-white">{{ debounceSeconds }}s ({{ (debounceSeconds / 60).toFixed(1) }} min)</strong></span>
           <span class="text-slate-400">Filters out agitation pause false-positives</span>
         </div>
@@ -436,7 +436,7 @@ const handleSave = async () => {
 
       <!-- Interactive SVG Chart with Draggable Thresholds & Shaded Zones -->
       <div class="relative bg-[#070a10] border border-white/10 rounded-3xl p-4 text-white overflow-hidden select-none">
-        <div class="flex items-center justify-between text-[11px] font-mono mb-2">
+        <div class="flex items-center justify-between text-xs font-mono mb-2">
           <div class="flex items-center gap-4 flex-wrap">
             <span class="flex items-center gap-1.5 text-emerald-400 font-bold">
               <span class="w-3 h-0.5 bg-emerald-400 inline-block"></span>
@@ -452,7 +452,7 @@ const handleSave = async () => {
             </span>
           </div>
 
-          <span class="text-[10px] text-slate-400">💡 Drag horizontal lines up/down to adjust</span>
+          <span class="text-xs text-slate-400">💡 Drag horizontal lines up/down to adjust</span>
         </div>
 
         <!-- SVG Canvas -->
@@ -605,7 +605,7 @@ const handleSave = async () => {
             class="w-full accent-emerald-500 cursor-pointer"
             @input="selectedPreset = 'custom'"
           />
-          <p class="text-[10px]" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+          <p class="text-xs" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
             Machine is considered <strong>Washing</strong> when power exceeds this value.
           </p>
         </div>
@@ -625,7 +625,7 @@ const handleSave = async () => {
             class="w-full accent-amber-500 cursor-pointer"
             @input="selectedPreset = 'custom'"
           />
-          <p class="text-[10px]" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+          <p class="text-xs" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
             Power below this value indicates the drum is empty or completely off.
           </p>
         </div>
@@ -645,7 +645,7 @@ const handleSave = async () => {
             class="w-full accent-sky-500 cursor-pointer"
             @input="selectedPreset = 'custom'"
           />
-          <p class="text-[10px]" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+          <p class="text-xs" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
             How long low power must persist before declaring the wash cycle finished.
           </p>
         </div>

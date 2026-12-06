@@ -40,6 +40,19 @@ def with_token(user: User) -> UserResponse:
     resp.token = create_user_token(user.id)
     return resp
 
+def ensure_can_sign_in(user: User, room: str) -> None:
+    """Only approved residents may sign in; say why otherwise."""
+    if user.status == "pending":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Your registration for Room {room} is waiting for approval from the hostel desk. You can sign in once it is approved."
+        )
+    if user.status == "rejected":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Your registration for Room {room} was not approved. Please visit the hostel desk."
+        )
+
 @router.get("/campus-directory", response_model=CampusDirectoryResponse)
 async def get_campus_directory(db: AsyncSession = Depends(get_db)):
     """
@@ -276,11 +289,7 @@ async def login_student(req: StudentLoginRequest, request: Request, db: AsyncSes
                 detail=f"Invalid credentials for {req.name.strip()} in Room {clean_room}."
             )
 
-        if user.status == "rejected":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Your account for Room {clean_room} has been suspended. Please visit the hostel desk."
-            )
+        ensure_can_sign_in(user, clean_room)
 
         return with_token(user)
 
@@ -315,11 +324,7 @@ async def login_student(req: StudentLoginRequest, request: Request, db: AsyncSes
         )
 
     matched_user = matching_users[0]
-    if matched_user.status == "rejected":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Your account for Room {clean_room} has been suspended. Please visit the hostel desk."
-        )
+    ensure_can_sign_in(matched_user, clean_room)
 
     return with_token(matched_user)
 

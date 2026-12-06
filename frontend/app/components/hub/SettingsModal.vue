@@ -104,12 +104,12 @@ const handleDeleteProfile = async () => {
           </div>
           <div>
             <h3 class="text-sm font-bold text-slate-900 dark:text-white">App Settings</h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">WashQueue Preferences</p>
+            <p class="text-xs text-slate-600 dark:text-slate-400">WashQueue Preferences</p>
           </div>
         </div>
         <button aria-label="Close"
           @click="emit('close')"
-          class="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
+          class="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 hover:text-slate-700 dark:hover:text-white transition-colors"
         >
           <X class="w-4 h-4" />
         </button>
@@ -118,7 +118,7 @@ const handleDeleteProfile = async () => {
       <!-- Theme Mode Segmented Picker -->
       <div class="my-5 space-y-4">
         <div>
-          <label class="text-[10px] uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500 block mb-2">
+          <label class="text-xs uppercase font-bold tracking-wider text-slate-600 dark:text-slate-400 block mb-2">
             Theme Appearance
           </label>
           <div class="grid grid-cols-2 p-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
@@ -172,11 +172,11 @@ const handleDeleteProfile = async () => {
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-1.5">
               <School class="w-3.5 h-3.5 text-sky-500" />
-              <label class="text-[10px] uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500">
+              <label class="text-xs uppercase font-bold tracking-wider text-slate-600 dark:text-slate-400">
                 Institutional Affiliation
               </label>
             </div>
-            <span class="inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/80">
+            <span class="inline-flex items-center gap-1 text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-slate-700/80">
               <Lock class="w-2.5 h-2.5" />
               <span>Locked</span>
             </span>
@@ -185,11 +185,11 @@ const handleDeleteProfile = async () => {
           <div class="p-3 rounded-2xl border space-y-2.5 bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800">
             <!-- University & College -->
             <div>
-              <span class="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 block">University & College</span>
+              <span class="text-xs uppercase font-bold text-slate-600 dark:text-slate-400 block">University & College</span>
               <p class="text-xs font-bold text-slate-800 dark:text-slate-200">
                 {{ studentUser?.university || institutionName }}
               </p>
-              <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <p class="text-xs font-medium text-slate-600 dark:text-slate-400">
                 {{ studentUser?.college || 'School of Engineering & Technology' }}
               </p>
             </div>
@@ -197,20 +197,20 @@ const handleDeleteProfile = async () => {
             <!-- Assigned Hostel -->
             <div class="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
               <div>
-                <span class="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 block">Assigned Hostel Hall</span>
-                <span class="text-xs font-bold text-sky-600 dark:text-sky-400">
+                <span class="text-xs uppercase font-bold text-slate-600 dark:text-slate-400 block">Assigned Hostel Hall</span>
+                <span class="text-xs font-bold text-sky-700 dark:text-sky-400">
                   {{ studentUser?.hostel || hostelName }}
                 </span>
               </div>
               <div v-if="studentUser?.room_number" class="text-right">
-                <span class="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 block">Room</span>
+                <span class="text-xs uppercase font-bold text-slate-600 dark:text-slate-400 block">Room</span>
                 <span class="text-xs font-mono font-bold text-slate-700 dark:text-slate-300">
                   {{ studentUser.room_number }}
                 </span>
               </div>
             </div>
           </div>
-          <p class="text-[10px] text-slate-400 dark:text-slate-500 leading-relaxed px-0.5">
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed px-0.5">
             Hostel assignments are managed by administration and cannot be modified by residents.
           </p>
         </div>
@@ -219,7 +219,7 @@ const handleDeleteProfile = async () => {
         <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
           <div class="flex items-center gap-1.5">
             <Globe class="w-3.5 h-3.5 text-amber-500" />
-            <label class="text-[10px] uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500">
+            <label class="text-xs uppercase font-bold tracking-wider text-slate-600 dark:text-slate-400">
               Regional Timezone & Clock
             </label>
           </div>
@@ -227,7 +227,7 @@ const handleDeleteProfile = async () => {
             <div class="flex items-center justify-between text-xs font-bold">
               <span class="text-slate-900 dark:text-white">{{ activeTimezoneLabel }}</span>
             </div>
-            <p class="text-[10px] text-slate-400 dark:text-slate-500">
+            <p class="text-xs text-slate-600 dark:text-slate-400">
               Managed by Hostel Admin. Telemetry and booking clocks display in this local time.
             </p>
           </div>
@@ -256,12 +256,12 @@ const handleDeleteProfile = async () => {
             class="p-3.5 rounded-2xl border border-rose-200 dark:border-rose-900/70 bg-rose-50/90 dark:bg-rose-950/40 space-y-2.5 animate-fadeIn"
           >
             <div class="flex items-start gap-2.5">
-              <AlertTriangle class="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+              <AlertTriangle class="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" />
               <div>
                 <h4 class="text-xs font-bold text-rose-900 dark:text-rose-200">
                   Permanently delete your profile?
                 </h4>
-                <p class="text-[11px] text-rose-700 dark:text-rose-300/80 mt-0.5 leading-snug">
+                <p class="text-xs text-rose-700 dark:text-rose-300/80 mt-0.5 leading-snug">
                   This will delete the account for <span class="font-bold">{{ studentUser.name }}</span> (Room {{ studentUser.room_number || 'N/A' }}), clear active queue bookings, and remove your resident credentials.
                 </p>
               </div>
@@ -290,13 +290,13 @@ const handleDeleteProfile = async () => {
           <button
             v-else
             @click="showDeleteConfirm = true"
-            class="w-full py-2 px-3.5 rounded-xl border border-rose-200/80 dark:border-rose-900/50 text-xs font-bold flex items-center justify-between text-rose-600 dark:text-rose-400 hover:bg-rose-50/80 dark:hover:bg-rose-950/30 transition-colors"
+            class="w-full py-2 px-3.5 rounded-xl border border-rose-200/80 dark:border-rose-900/50 text-xs font-bold flex items-center justify-between text-rose-700 dark:text-rose-400 hover:bg-rose-50/80 dark:hover:bg-rose-950/30 transition-colors"
           >
             <div class="flex items-center gap-2.5">
               <Trash2 class="w-3.5 h-3.5 text-rose-500" />
               <span>Delete Resident Profile</span>
             </div>
-            <span class="text-[9px] uppercase font-mono font-bold tracking-wider px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400">
+            <span class="text-xs uppercase font-mono font-bold tracking-wider px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-400">
               Confirm
             </span>
           </button>

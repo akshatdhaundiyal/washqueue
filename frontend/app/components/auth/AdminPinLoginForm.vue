@@ -36,17 +36,17 @@ const handleSubmit = () => {
   <div class="space-y-4">
     <div class="p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-900/40 text-xs text-emerald-800 dark:text-emerald-300">
       <div class="font-bold flex items-center gap-1.5 mb-1">
-        <KeyRound class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+        <KeyRound class="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
         <span>Operator Security PIN</span>
       </div>
-      <p class="leading-relaxed font-normal text-[11px]">
+      <p class="leading-relaxed font-normal text-xs">
         Access telemetry threshold calibrations, physical QR onboarding station, and resident registry.
       </p>
     </div>
 
     <form @submit.prevent="handleSubmit" class="space-y-4">
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1" for="adminpinloginform-f1">
+        <label class="text-xs font-bold text-slate-600 dark:text-slate-400 block mb-1" for="adminpinloginform-f1">
           Admin Console PIN
         </label>
         <div class="relative">
@@ -67,7 +67,7 @@ const handleSubmit = () => {
           <button
             type="button"
             @click="showAdminPin = !showAdminPin"
-            class="absolute right-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+            class="absolute right-3 top-3 text-slate-600 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
           >
             <EyeOff v-if="showAdminPin" class="w-4 h-4" />
             <Eye v-else class="w-4 h-4" />
@@ -88,7 +88,7 @@ const handleSubmit = () => {
         <button
           type="button"
           @click="emit('switch-to-resident')"
-          class="text-[11px] text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 font-semibold transition inline-flex items-center gap-1 cursor-pointer"
+          class="text-xs text-slate-600 hover:text-sky-600 dark:hover:text-sky-400 font-semibold transition inline-flex items-center gap-1 cursor-pointer"
         >
           <User class="w-3 h-3 text-sky-500" />
           <span>Hostel Resident? Switch to Resident Login →</span>

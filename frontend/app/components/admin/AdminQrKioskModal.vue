@@ -85,14 +85,14 @@ const progressPercent = computed(() => {
       <!-- Close / Exit Kiosk Button -->
       <button aria-label="Close"
         @click="emit('close')"
-        class="absolute top-6 right-6 w-10 h-10 rounded-full border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all active:scale-95 cursor-pointer"
+        class="absolute top-6 right-6 w-10 h-10 rounded-full border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-600 hover:text-slate-900 dark:hover:text-white transition-all active:scale-95 cursor-pointer"
         title="Exit Kiosk Mode"
       >
         <X class="w-5 h-5" />
       </button>
 
       <!-- Hostel Crest & Top Header -->
-      <div class="flex items-center gap-2 mb-2 px-3 py-1 rounded-full border text-[11px] font-mono font-bold" :class="darkMode ? 'bg-sky-500/10 border-sky-500/20 text-sky-400' : 'bg-sky-50 border-sky-200 text-sky-700'">
+      <div class="flex items-center gap-2 mb-2 px-3 py-1 rounded-full border text-xs font-mono font-bold" :class="darkMode ? 'bg-sky-500/10 border-sky-500/20 text-sky-400' : 'bg-sky-50 border-sky-200 text-sky-700'">
         <ShieldCheck class="w-3.5 h-3.5" />
         <span>OFFICIAL HOSTEL ONBOARDING KIOSK</span>
       </div>
@@ -100,12 +100,12 @@ const progressPercent = computed(() => {
       <h2 class="text-xl sm:text-2xl font-black tracking-tight">
         {{ hostelName }}
       </h2>
-      <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+      <p class="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 mt-0.5">
         {{ institutionName }} • Laundry Registration
       </p>
 
       <!-- Instruction Pill -->
-      <div class="mt-5 mb-4 px-4 py-2 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-semibold flex items-center gap-2">
+      <div class="mt-5 mb-4 px-4 py-2 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-semibold flex items-center gap-2">
         <Sparkles class="w-4 h-4 shrink-0" />
         <span>Scan with your phone camera to register your room</span>
       </div>
@@ -137,7 +137,7 @@ const progressPercent = computed(() => {
       </div>
 
       <!-- Security Notice -->
-      <p class="text-[11px] font-mono text-slate-400 dark:text-slate-500 max-w-sm leading-relaxed mb-4">
+      <p class="text-xs font-mono text-slate-600 dark:text-slate-400 max-w-sm leading-relaxed mb-4">
         This QR code rotates every 60 seconds. Once scanned, residents receive a 5-minute session to complete their room registration.
       </p>
 

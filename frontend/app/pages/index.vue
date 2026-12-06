@@ -195,7 +195,7 @@ const faqs = [
           <!-- Headline -->
           <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.12] text-slate-900 dark:text-white">
             Never walk down to an
-            <span class="bg-gradient-to-r from-sky-500 via-cyan-400 to-indigo-500 bg-clip-text text-transparent">
+            <span class="text-sky-700 dark:text-sky-400">
               occupied washing machine
             </span>
             again.
@@ -239,33 +239,33 @@ const faqs = [
           >
             <!-- Benefit 1 -->
             <div class="p-3">
-              <div class="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center mb-2.5">
+              <div class="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-400 flex items-center justify-center mb-2.5">
                 <Clock class="w-4 h-4" />
               </div>
               <h4 class="text-sm font-bold text-slate-900 dark:text-white">Save Hours Weekly</h4>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+              <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
                 Check free machines from your bed. No more hauling heavy baskets downstairs in vain.
               </p>
             </div>
 
             <!-- Benefit 2 -->
             <div class="p-3 sm:border-l border-slate-200/60 dark:border-slate-800">
-              <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-2.5">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mb-2.5">
                 <BellRing class="w-4 h-4" />
               </div>
               <h4 class="text-sm font-bold text-slate-900 dark:text-white">Instant Completion Alerts</h4>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+              <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
                 Get buzzed the second your wash cycle finishes so you can retrieve clothes promptly.
               </p>
             </div>
 
             <!-- Benefit 3 -->
             <div class="p-3 sm:border-l border-slate-200/60 dark:border-slate-800">
-              <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-2.5">
+              <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 flex items-center justify-center mb-2.5">
                 <HeartHandshake class="w-4 h-4" />
               </div>
               <h4 class="text-sm font-bold text-slate-900 dark:text-white">Respectful Peer Nudges</h4>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+              <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
                 Anonymous reminders keep laundry moving smoothly with zero awkward hallway friction.
               </p>
             </div>
@@ -282,7 +282,7 @@ const faqs = [
     >
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center max-w-2xl mx-auto mb-14 space-y-3">
-          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider">
             <Sparkle class="w-3.5 h-3.5" />
             <span>Why WashQueue</span>
           </div>
@@ -303,7 +303,7 @@ const faqs = [
               darkMode ? 'bg-rose-950/20 border-rose-900/40 text-slate-200' : 'bg-rose-50/60 border-rose-200 text-slate-800'
             ]"
           >
-            <div class="flex items-center gap-2.5 mb-4 text-rose-600 dark:text-rose-400 font-bold text-sm">
+            <div class="flex items-center gap-2.5 mb-4 text-rose-700 dark:text-rose-400 font-bold text-sm">
               <span class="w-6 h-6 rounded-full bg-rose-500/10 flex items-center justify-center text-xs">✕</span>
               <span>The Typical Hostel Experience</span>
             </div>
@@ -334,7 +334,7 @@ const faqs = [
               darkMode ? 'bg-emerald-950/20 border-emerald-900/40 text-slate-200' : 'bg-emerald-50/60 border-emerald-200 text-slate-800'
             ]"
           >
-            <div class="flex items-center gap-2.5 mb-4 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+            <div class="flex items-center gap-2.5 mb-4 text-emerald-700 dark:text-emerald-400 font-bold text-sm">
               <CheckCircle2 class="w-5 h-5" />
               <span>With WashQueue</span>
             </div>
@@ -367,7 +367,7 @@ const faqs = [
     <section id="features" class="py-16 sm:py-24">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center max-w-2xl mx-auto mb-14 space-y-3">
-          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider">
             <Layers class="w-3.5 h-3.5" />
             <span>Product Capabilities</span>
           </div>
@@ -387,7 +387,7 @@ const faqs = [
               darkMode ? 'bg-slate-900/60 border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
             ]"
           >
-            <div class="w-10 h-10 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center mb-4">
+            <div class="w-10 h-10 rounded-2xl bg-sky-500/10 text-sky-700 dark:text-sky-400 flex items-center justify-center mb-4">
               <Smartphone class="w-5 h-5" />
             </div>
             <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">
@@ -405,7 +405,7 @@ const faqs = [
               darkMode ? 'bg-slate-900/60 border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
             ]"
           >
-            <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-4">
+            <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 flex items-center justify-center mb-4">
               <Clock class="w-5 h-5" />
             </div>
             <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">
@@ -423,7 +423,7 @@ const faqs = [
               darkMode ? 'bg-slate-900/60 border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
             ]"
           >
-            <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
+            <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mb-4">
               <BellRing class="w-5 h-5" />
             </div>
             <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">
@@ -441,7 +441,7 @@ const faqs = [
               darkMode ? 'bg-slate-900/60 border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
             ]"
           >
-            <div class="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4">
+            <div class="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center mb-4">
               <CalendarClock class="w-5 h-5" />
             </div>
             <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">
@@ -459,7 +459,7 @@ const faqs = [
               darkMode ? 'bg-slate-900/60 border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
             ]"
           >
-            <div class="w-10 h-10 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center mb-4">
+            <div class="w-10 h-10 rounded-2xl bg-teal-500/10 text-teal-700 dark:text-teal-400 flex items-center justify-center mb-4">
               <HeartHandshake class="w-5 h-5" />
             </div>
             <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">
@@ -477,7 +477,7 @@ const faqs = [
               darkMode ? 'bg-slate-900/60 border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
             ]"
           >
-            <div class="w-10 h-10 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-4">
+            <div class="w-10 h-10 rounded-2xl bg-purple-500/10 text-purple-700 dark:text-purple-400 flex items-center justify-center mb-4">
               <ShieldCheck class="w-5 h-5" />
             </div>
             <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">
@@ -499,7 +499,7 @@ const faqs = [
     >
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center max-w-2xl mx-auto mb-14 space-y-3">
-          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider">
             <Sparkles class="w-3.5 h-3.5" />
             <span>Simple 3-Step Routine</span>
           </div>
@@ -519,7 +519,7 @@ const faqs = [
               darkMode ? 'bg-slate-900/60 border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
             ]"
           >
-            <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 font-black text-lg flex items-center justify-center mb-5 border border-sky-500/20">
+            <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-700 dark:text-sky-400 font-black text-lg flex items-center justify-center mb-5 border border-sky-500/20">
               01
             </div>
             <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">
@@ -537,7 +537,7 @@ const faqs = [
               darkMode ? 'bg-slate-900/60 border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
             ]"
           >
-            <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-black text-lg flex items-center justify-center mb-5 border border-indigo-500/20">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 font-black text-lg flex items-center justify-center mb-5 border border-indigo-500/20">
               02
             </div>
             <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">
@@ -555,7 +555,7 @@ const faqs = [
               darkMode ? 'bg-slate-900/60 border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
             ]"
           >
-            <div class="w-12 h-12 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 font-black text-lg flex items-center justify-center mb-5 border border-teal-500/20">
+            <div class="w-12 h-12 rounded-2xl bg-teal-500/10 text-teal-700 dark:text-teal-400 font-black text-lg flex items-center justify-center mb-5 border border-teal-500/20">
               03
             </div>
             <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">
@@ -575,7 +575,7 @@ const faqs = [
     <section id="community" class="py-16 sm:py-24">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center max-w-2xl mx-auto mb-14 space-y-3">
-          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider">
             <Users class="w-3.5 h-3.5" />
             <span>Built For Campus Life</span>
           </div>
@@ -596,7 +596,7 @@ const faqs = [
             ]"
           >
             <div>
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-sky-500/10 text-sky-600 dark:text-sky-400 mb-4">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-sky-500/10 text-sky-700 dark:text-sky-400 mb-4">
                 For Hostel Residents
               </div>
               <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-3">
@@ -624,7 +624,7 @@ const faqs = [
             <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
               <NuxtLink
                 to="/resident"
-                class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline"
+                class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 dark:text-sky-400 hover:underline"
               >
                 <span>Open Resident Laundry Hub</span>
                 <ArrowRight class="w-3 h-3" />
@@ -640,7 +640,7 @@ const faqs = [
             ]"
           >
             <div>
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mb-4">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 mb-4">
                 For Wardens & Administrators
               </div>
               <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-3">
@@ -668,7 +668,7 @@ const faqs = [
             <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
               <NuxtLink
                 to="/login"
-                class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
               >
                 <span>Operator Admin Console Access</span>
                 <ArrowRight class="w-3 h-3" />
@@ -687,7 +687,7 @@ const faqs = [
     >
       <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-12 space-y-3">
-          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider">
             <HelpCircle class="w-3.5 h-3.5" />
             <span>Got Questions?</span>
           </div>
@@ -765,7 +765,7 @@ const faqs = [
     <footer
       :class="[
         'w-full py-10 border-t transition-colors text-xs',
-        darkMode ? 'bg-[#08090d] border-slate-800 text-slate-500' : 'bg-white border-slate-200 text-slate-600'
+        darkMode ? 'bg-[#08090d] border-slate-800 text-slate-400' : 'bg-white border-slate-200 text-slate-600'
       ]"
     >
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -775,8 +775,8 @@ const faqs = [
             <AppLogo mode="icon" :dark-mode="darkMode" size-class="h-7" />
             <div>
               <span class="font-bold text-slate-900 dark:text-white">WashQueue System</span>
-              <span class="hidden sm:inline mx-2 text-slate-300 dark:text-slate-700">•</span>
-              <span class="block sm:inline text-[11px] text-slate-400">
+              <span class="hidden sm:inline mx-2 text-slate-600 dark:text-slate-700">•</span>
+              <span class="block sm:inline text-xs text-slate-400">
                 {{ institutionName }} • {{ hostelName }}
               </span>
             </div>
@@ -800,10 +800,10 @@ const faqs = [
           </div>
 
           <!-- Status Indicator & Clock -->
-          <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+          <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
             <span class="w-2 h-2 rounded-full bg-emerald-500" />
             <span>Campus System Online</span>
-            <span class="text-slate-300 dark:text-slate-700">•</span>
+            <span class="text-slate-600 dark:text-slate-700">•</span>
             <span>{{ currentTimeString }}</span>
           </div>
         </div>

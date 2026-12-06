@@ -169,6 +169,9 @@ async def claim_machine(id: UUID, req: ClaimRequest, db: AsyncSession = Depends(
     If the claimant was in the queue (e.g. notified), marks their queue entry as expired.
     """
     _must_be(uid, req.user_id)
+    claimant = await UserRepository.get_by_id(db, req.user_id)
+    if not claimant or claimant.status != "approved":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Your registration has not been approved yet.")
     machine = await MachineRepository.get_by_id(db, id)
     if not machine:
         raise HTTPException(status_code=404, detail="Machine not found")

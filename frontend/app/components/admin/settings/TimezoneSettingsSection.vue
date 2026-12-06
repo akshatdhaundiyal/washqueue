@@ -138,7 +138,7 @@ onUnmounted(() => {
           <h3 class="text-sm font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
             Timezone and clock
           </h3>
-          <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+          <p class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
             Default standard is <strong class="text-amber-500">IST (Asia/Kolkata • UTC+05:30)</strong>. All telemetry readings, booking starts, and queue times auto-convert to this timezone.
           </p>
         </div>
@@ -148,7 +148,7 @@ onUnmounted(() => {
         <transition name="fade">
           <span
             v-if="showTimezoneSavedFeedback"
-            class="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 flex items-center gap-1.5"
+            class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 flex items-center gap-1.5"
           >
             <Check class="w-3.5 h-3.5" /> Timezone Updated ✓
           </span>
@@ -177,14 +177,14 @@ onUnmounted(() => {
               Active Timezone Selection
             </span>
           </div>
-          <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">
+          <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">
             {{ getTimezoneAbbr() }} • {{ getTimezoneOffsetStr() }}
           </span>
         </div>
 
         <!-- Timezone Preset Dropdown -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="timezonesettingssection-f1">
+          <label class="text-xs font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="timezonesettingssection-f1">
             Select Preset Region (Default: IST)
           </label>
           <select id="timezonesettingssection-f1"
@@ -201,7 +201,7 @@ onUnmounted(() => {
 
         <!-- Custom IANA Timezone Input -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="timezonesettingssection-f2">
+          <label class="text-xs font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="timezonesettingssection-f2">
             Or Enter Custom IANA Timezone Identifier
           </label>
           <div class="flex items-center gap-2">
@@ -220,7 +220,7 @@ onUnmounted(() => {
               Apply
             </button>
           </div>
-          <p v-if="customTzError" class="text-[11px] font-mono text-rose-500 mt-1 flex items-center gap-1">
+          <p v-if="customTzError" class="text-xs font-mono text-rose-500 mt-1 flex items-center gap-1">
             <AlertCircle class="w-3 h-3 shrink-0" /> {{ customTzError }}
           </p>
         </div>
@@ -231,7 +231,7 @@ onUnmounted(() => {
             <span class="text-xs font-mono font-bold block" :class="darkMode ? 'text-slate-200' : 'text-slate-800'">
               Clock Display Format
             </span>
-            <span class="text-[10px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+            <span class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
               Choose 12-hour (AM/PM) or 24-hour military clock
             </span>
           </div>
@@ -259,7 +259,7 @@ onUnmounted(() => {
         <div>
           <div class="flex items-center gap-2 mb-2">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            <span class="text-xs font-mono font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
               Live Regional Clock Preview
             </span>
           </div>
@@ -269,7 +269,7 @@ onUnmounted(() => {
             <div class="text-3xl sm:text-4xl font-black font-mono tracking-tight text-slate-900 dark:text-white tabular-nums">
               {{ liveClockTime }}
             </div>
-            <div class="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 mt-1">
+            <div class="text-xs font-mono font-bold text-slate-600 dark:text-slate-400 mt-1">
               {{ liveClockDate }}
             </div>
           </div>

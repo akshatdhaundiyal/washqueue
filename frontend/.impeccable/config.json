@@ -56,6 +56,15 @@
         ],
         "createdAt": "2026-12-04T14:40:21.309Z",
         "reason": "assistant: match is my prefers-reduced-motion rule that disables animate-bounce; not user confirmed"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "app/components/admin/AdminMetricsBanner.vue"
+        ],
+        "createdAt": "2026-12-05T10:17:22.126Z",
+        "reason": "assistant: flat indigo ink on one stat number among four stat colours, no gradient and no second tell hue; not user confirmed"
       }
     ]
   }

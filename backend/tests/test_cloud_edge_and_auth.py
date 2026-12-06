@@ -293,3 +293,25 @@ async def test_machine_without_plug_is_not_reported_offline_and_booking_outranks
         admin_view = (await client.get("/api/admin/machines?hostel_id=block-b", headers=admin)).json()
         booked = next(x for x in admin_view if x["id"] == machine["id"])
         assert booked["active_booking"]["room_number"] == "ST1"
+
+
+@pytest.mark.asyncio
+async def test_pending_and_rejected_residents_cannot_sign_in_or_claim():
+    from sqlalchemy import update
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        name = f"Gate Tester {uuid.uuid4().hex[:6]}"
+        reg = (await client.post("/api/auth/register", json={"name": name, "room_number": "GT1", "password": "gate-pass-1", "hostel_id": "block-b"})).json()
+        login = {"room_number": "GT1", "name": name, "hostel_id": "block-b", "password": "gate-pass-1"}
+        assert (await client.post("/api/auth/login", json=login)).status_code == 200
+
+        machine = (await client.post("/api/machines", headers={"X-Admin-PIN": "1234"}, json={"name": f"G{uuid.uuid4().hex[:5]}", "hostel_id": "block-b"})).json()
+        for state, expected in (("pending", "waiting for approval"), ("rejected", "was not approved")):
+            async with async_session() as db:
+                await db.execute(update(User).where(User.id == uuid.UUID(reg["id"])).values(status=state))
+                await db.commit()
+            res = await client.post("/api/auth/login", json=login)
+            assert res.status_code == 403 and expected in res.json()["detail"]
+            # a token issued earlier cannot claim either
+            claim = await client.post(f"/api/machines/{machine['id']}/claim", json={"user_id": reg["id"]}, headers={"Authorization": f"Bearer {reg['token']}"})
+            assert claim.status_code == 403

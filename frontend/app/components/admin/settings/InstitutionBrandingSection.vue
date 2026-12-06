@@ -99,7 +99,7 @@ const handleResetDefaults = () => {
           <h3 class="text-sm font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
             Institution and hostel branding
           </h3>
-          <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+          <p class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
             Customize organization name/logo and hostel hall name/logo across all resident and admin interfaces.
           </p>
         </div>
@@ -109,7 +109,7 @@ const handleResetDefaults = () => {
         <transition name="fade">
           <span
             v-if="showSavedFeedback"
-            class="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 flex items-center gap-1.5"
+            class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 flex items-center gap-1.5"
           >
             <Check class="w-3.5 h-3.5" /> Saved Live ✓
           </span>
@@ -140,7 +140,7 @@ const handleResetDefaults = () => {
 
         <!-- Org Name -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="institutionbrandingsection-f1">
+          <label class="text-xs font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="institutionbrandingsection-f1">
             Organization Name
           </label>
           <input id="institutionbrandingsection-f1"
@@ -155,7 +155,7 @@ const handleResetDefaults = () => {
 
         <!-- Org Short Name -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="institutionbrandingsection-f2">
+          <label class="text-xs font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="institutionbrandingsection-f2">
             Short Code / Abbreviation
           </label>
           <input id="institutionbrandingsection-f2"
@@ -170,7 +170,7 @@ const handleResetDefaults = () => {
 
         <!-- Org Logo Upload -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">
+          <label class="text-xs font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">
             Organization Logo (Square Icon)
           </label>
           <div class="flex items-center gap-3">
@@ -226,7 +226,7 @@ const handleResetDefaults = () => {
 
         <!-- Hostel Name -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="institutionbrandingsection-f3">
+          <label class="text-xs font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="institutionbrandingsection-f3">
             Residence Hall / Hostel Name
           </label>
           <input id="institutionbrandingsection-f3"
@@ -241,7 +241,7 @@ const handleResetDefaults = () => {
 
         <!-- Hub Location -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="institutionbrandingsection-f4">
+          <label class="text-xs font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="institutionbrandingsection-f4">
             Laundry Room Location Note
           </label>
           <input id="institutionbrandingsection-f4"
@@ -256,7 +256,7 @@ const handleResetDefaults = () => {
 
         <!-- Hostel Logo Upload -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">
+          <label class="text-xs font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">
             Hostel Emblem / Crest (Optional)
           </label>
           <div class="flex items-center gap-3">
@@ -308,10 +308,10 @@ const handleResetDefaults = () => {
       :class="darkMode ? 'bg-[#0a0e17] border-white/10' : 'bg-slate-100/70 border-slate-200'"
     >
       <div class="space-y-1">
-        <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+        <span class="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 block">
           Live header preview
         </span>
-        <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+        <p class="text-xs font-mono text-slate-600 dark:text-slate-400">
           This is how your students and hostel staff see your branding in the top navigation bar.
         </p>
       </div>

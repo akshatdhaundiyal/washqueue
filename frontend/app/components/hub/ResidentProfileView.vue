@@ -45,20 +45,20 @@ const props = defineProps({
       <h3 class="font-black text-2xl text-slate-900 dark:text-white">
         {{ studentUser?.name || 'Resident' }}
       </h3>
-      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium mt-0.5">
         {{ studentUser?.room_number ? `Room ${studentUser.room_number}` : 'Registered Resident' }} • {{ studentUser?.hostel || hostelName }}
       </p>
 
       <div class="grid grid-cols-2 gap-3 mt-6">
         <div :class="['p-4 rounded-2xl border', darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-slate-200/80']">
-          <span class="text-[11px] text-slate-500 dark:text-slate-400 block font-medium">Active Machine Link</span>
-          <span class="text-base font-bold font-mono text-slate-900 dark:text-white mt-0.5 block">
-            {{ myMachine.claimed ? myMachine.id : 'None' }}
+          <span class="text-xs text-slate-600 dark:text-slate-400 block font-medium">My machine</span>
+          <span class="text-base font-bold text-slate-900 dark:text-white mt-0.5 block">
+            {{ myMachine.claimed ? myMachine.name : 'None' }}
           </span>
         </div>
         <div :class="['p-4 rounded-2xl border', darkMode ? 'bg-slate-800/40 border-slate-700' : 'bg-slate-50 border-slate-200/80']">
-          <span class="text-[11px] text-slate-500 dark:text-slate-400 block font-medium">IoT Sensor Status</span>
-          <span class="text-base font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 block">Connected ✓</span>
+          <span class="text-xs text-slate-600 dark:text-slate-400 block font-medium">Status</span>
+          <span class="text-base font-bold text-slate-900 dark:text-white mt-0.5 block">{{ myMachine.claimed ? myMachine.cycleStage : 'No active booking' }}</span>
         </div>
       </div>
     </div>
@@ -71,7 +71,7 @@ const props = defineProps({
       ]"
     >
       <div class="font-bold text-slate-900 dark:text-white flex items-center gap-2 text-base">
-        <Info class="w-4 h-4 text-sky-600 dark:text-sky-400" />
+        <Info class="w-4 h-4 text-sky-700 dark:text-sky-400" />
         <span>Hostel Laundry Protocol</span>
       </div>
       <p class="leading-relaxed font-normal">

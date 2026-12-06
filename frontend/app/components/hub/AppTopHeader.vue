@@ -4,6 +4,20 @@ import AppBranding from '~/components/common/AppBranding.vue'
 
 const { institutionName, hostelName } = useHostelBranding()
 
+const studentUser = ref(null)
+onMounted(() => {
+  try {
+    const raw = localStorage.getItem('washqueue_student_user')
+    studentUser.value = raw ? JSON.parse(raw) : null
+  } catch (e) {}
+})
+
+const initials = computed(() => {
+  const parts = (studentUser.value?.name || '').trim().split(/\s+/).filter(Boolean)
+  if (!parts.length) return '?'
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+})
+
 const props = defineProps({
   activeTab: {
     type: String,
@@ -84,14 +98,10 @@ const emit = defineEmits(['open-settings', 'view-profile', 'notify-click'])
           class="relative cursor-pointer focus:outline-none rounded-full"
           title="View Resident Profile"
         >
-          <img
-            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&h=120&fit=crop&crop=faces"
-            alt="Resident Profile"
-            :class="[
-              'w-9 h-9 rounded-full object-cover ring-2 transition-all',
+          <span aria-hidden="true" :class="[
+              'w-9 h-9 rounded-full bg-sky-700 text-white text-xs font-bold flex items-center justify-center ring-2 transition-all',
               activeTab === 'profile' ? 'ring-slate-900 dark:ring-white scale-105' : 'ring-slate-200 dark:ring-slate-700'
-            ]"
-          />
+            ]">{{ initials }}</span>
           <span
             :class="[
               'absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-slate-900',
@@ -117,15 +127,15 @@ const emit = defineEmits(['open-settings', 'view-profile', 'notify-click'])
         <span class="text-xs font-extrabold text-slate-800 dark:text-slate-200">
           {{ institutionName }}
         </span>
-        <span class="text-slate-300 dark:text-slate-700">•</span>
-        <span class="text-xs font-bold text-sky-600 dark:text-sky-400">
+        <span class="text-slate-600 dark:text-slate-700">•</span>
+        <span class="text-xs font-bold text-sky-700 dark:text-sky-400">
           {{ hostelName }}
         </span>
-        <span class="text-slate-300 dark:text-slate-700">•</span>
-        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+        <span class="text-slate-600 dark:text-slate-700">•</span>
+        <span class="text-xs font-semibold text-slate-600 dark:text-slate-400">
           {{ formattedDate }}
         </span>
-        <span class="text-slate-300 dark:text-slate-700">•</span>
+        <span class="text-slate-600 dark:text-slate-700">•</span>
         <div class="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-800/80 px-2.5 py-1 rounded-full border border-slate-200/80 dark:border-slate-700 shadow-2xs">
           <Sparkle class="w-3.5 h-3.5 text-amber-500" />
           <span>{{ plugSummary }}</span>
@@ -172,14 +182,10 @@ const emit = defineEmits(['open-settings', 'view-profile', 'notify-click'])
           class="relative cursor-pointer focus:outline-none rounded-full ml-1"
           title="View Profile"
         >
-          <img
-            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&h=120&fit=crop&crop=faces"
-            alt="Resident Profile"
-            :class="[
-              'w-10 h-10 rounded-full object-cover ring-2 transition-all',
+          <span aria-hidden="true" :class="[
+              'w-10 h-10 rounded-full bg-sky-700 text-white text-xs font-bold flex items-center justify-center ring-2 transition-all',
               activeTab === 'profile' ? 'ring-slate-900 dark:ring-white scale-105' : 'ring-slate-200 dark:ring-slate-700'
-            ]"
-          />
+            ]">{{ initials }}</span>
           <span
             :class="[
               'absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-slate-900',
