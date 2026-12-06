@@ -6,20 +6,11 @@ import os
 import sys
 from typing import Dict, List, Any, Optional
 
-try:
-    import websockets
-except ImportError:
-    websockets = None
+import websockets
 
-try:
-    import tinytuya
-except ImportError:
-    tinytuya = None
+import tinytuya
 
-try:
-    import httpx
-except ImportError:
-    httpx = None
+import httpx
 
 logging.basicConfig(
     level=logging.INFO,
@@ -30,6 +21,7 @@ logger = logging.getLogger("washqueue-edge")
 CLOUD_BRIDGE_URL = os.getenv("CLOUD_BRIDGE_URL", "")
 HOSTEL_ID = os.getenv("HOSTEL_ID", "")
 EDGE_BRIDGE_TOKEN = os.getenv("EDGE_BRIDGE_TOKEN", "")
+START_GRACE_MINUTES = 15
 POLL_INTERVAL_SECONDS = float(os.getenv("POLL_INTERVAL_SECONDS", "2.0"))
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY") or os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_ANON_KEY") or ""
@@ -251,6 +243,25 @@ class LocalEdgeAgent:
                                 "recorded_at": datetime.datetime.now(datetime.timezone.utc).isoformat()
                             }
 
+                # Cloud booking interlock: energise on claim (starts the start-grace window), cut on clear
+                elif mtype == "relay_command":
+                    m_id = str(msg.get("machine_id"))
+                    on = bool(msg.get("on"))
+                    plug = next((p for p in self.plugs if str(p.get("machine_id")) == m_id), None)
+                    if plug:
+                        await self.set_plug_relay(plug, on=on)
+                    if on and msg.get("resync"):
+                        pass  # state sync after (re)connect: keep the relay on, but don't restart the start-grace window
+                    elif on:
+                        now_utc = datetime.datetime.now(datetime.timezone.utc)
+                        self.pending_claims[m_id] = {
+                            "grace_until": now_utc + datetime.timedelta(minutes=START_GRACE_MINUTES),
+                            "is_active_wash": False
+                        }
+                    else:
+                        self.pending_claims.pop(m_id, None)
+                        self.low_power_trackers.pop(m_id, None)
+
                 # Cloud requested on-demand status snapshot (e.g. user login or refresh)
                 elif mtype == "request_snapshot":
                     logger.info("On-demand snapshot requested by Cloud. Replying with current state...")
@@ -281,9 +292,26 @@ class LocalEdgeAgent:
                 if self.plugs:
                     for plug in self.plugs:
                         await self.poll_single_plug(plug)
+                await self.expire_unstarted_claims()
             except Exception as e:
                 logger.error(f"Error in local polling tick: {e}")
             await asyncio.sleep(POLL_INTERVAL_SECONDS)
+
+    async def expire_unstarted_claims(self):
+        """Cuts power and tells the cloud to cancel bookings whose machine never drew power in the grace window.
+        Only bridge-driven claims are handled here; Supabase-driven claims expire in supabase_sync_loop."""
+        if not self.ws or self.supabase_url:
+            return
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
+        for m_id, claim in list(self.pending_claims.items()):
+            if claim.get("is_active_wash") or now_utc < claim["grace_until"]:
+                continue
+            plug = next((p for p in self.plugs if str(p.get("machine_id")) == m_id), None)
+            if plug:
+                await self.set_plug_relay(plug, on=False)
+            self.pending_claims.pop(m_id, None)
+            logger.warning(f"Start grace window expired for machine {m_id} with no power draw. Cancelling booking.")
+            await self.ws.send(json.dumps({"type": "grace_expired", "hostel_id": self.hostel_id, "machine_id": m_id}))
 
     async def poll_single_plug(self, plug: Dict[str, Any]):
         m_id = plug.get("machine_id")

@@ -1,6 +1,6 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 
-export function useLocalWebSocket(apiBaseUrl: string, onMessageCallback?: (data: any) => void) {
+export function useLocalWebSocket(apiBaseUrl: string, onMessageCallback?: (data: any) => void, getAuth?: () => Record<string, string | undefined>) {
   const isConnected = ref(false)
   const lastEvent = ref<any>(null)
   let socket: WebSocket | null = null
@@ -13,6 +13,8 @@ export function useLocalWebSocket(apiBaseUrl: string, onMessageCallback?: (data:
       socket = new WebSocket(wsUrl)
 
       socket.onopen = () => {
+        // The server requires an auth message (resident token or admin PIN) before it sends anything
+        socket?.send(JSON.stringify(getAuth ? getAuth() : {}))
         isConnected.value = true
         console.log('⚡ Connected to WashQueue Local Edge WebSocket.')
       }

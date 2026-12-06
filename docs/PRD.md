@@ -269,7 +269,7 @@ In university hostels housing 200 to 1,000+ residents per block with 4 to 12 sha
 - **Dual Target Switcher:** Toggle between `🖥️ Local Edge (SQLite)` and `☁️ Cloud Storage (Supabase PostgreSQL)`.
 - **Read-Only Safety Guardrail:** Interactive SQL console strictly permits `SELECT`, `WITH`, `PRAGMA`, and `EXPLAIN` queries; blocks destructive statements (`DROP`, `DELETE`, `UPDATE`, `TRUNCATE`) with HTTP 400 errors.
 - **Export Capabilities:** One-click JSON data export for audit logs.
-- **Event-Driven Cloud Sync:** Edge background worker pushes local state changes to Cloud DB. In case of internet dropouts, pending events buffer into `cloud_sync_queue` table and replay sequentially upon reconnection.
+- **Event-Driven Cloud Sync:** Cloud mirroring is not implemented yet: live state flows over the edge bridge WebSocket and local WebSocket broadcasts only.
 
 ---
 

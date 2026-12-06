@@ -1,60 +1,44 @@
 from datetime import datetime, timezone
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
 from typing import List, Optional
 
-try:
-    from app.database import get_db
-    from app.middleware.auth import require_admin_pin
-    from app.config import settings
-    from app.qr_service import generate_registration_token, verify_registration_token, get_lan_ip
-    from app.models import Hostel, SystemSetting, Institution, College
-    from app.security import verify_admin_pin as check_admin_pin
-    from app.schemas import (
-        PinVerifyRequest, UserResponse, AdminMachineDetailResponse,
-        AdminBookingResponse, AdminQueueResponse, SmartPlugResponse, TelemetryReadingResponse,
-        SystemSettingsResponse, SystemSettingsUpdateRequest,
-        OnboardingQrResponse, VerifyQrRequest,
-        HostelResponse, HostelCreate, HostelUpdate,
-        InstitutionResponse, InstitutionCreate, CollegeResponse, CollegeCreate
-    )
-    from app.repositories import (
-        MachineRepository, BookingRepository, QueueRepository,
-        UserRepository, SmartPlugRepository, TelemetryRepository
-    )
-    from app.routers.bridge import EdgeBridgeManager
-except ImportError:
-    from ..database import get_db
-    from ..middleware.auth import require_admin_pin
-    from ..config import settings
-    from ..qr_service import generate_registration_token, verify_registration_token, get_lan_ip
-    from ..models import Hostel, SystemSetting, Institution, College
-    from ..security import verify_admin_pin as check_admin_pin
-    from ..schemas import (
-        PinVerifyRequest, UserResponse, AdminMachineDetailResponse,
-        AdminBookingResponse, AdminQueueResponse, SmartPlugResponse, TelemetryReadingResponse,
-        SystemSettingsResponse, SystemSettingsUpdateRequest,
-        OnboardingQrResponse, VerifyQrRequest,
-        HostelResponse, HostelCreate, HostelUpdate,
-        InstitutionResponse, InstitutionCreate, CollegeResponse, CollegeCreate
-    )
-    from ..repositories import (
-        MachineRepository, BookingRepository, QueueRepository,
-        UserRepository, SmartPlugRepository, TelemetryRepository
-    )
-    from ..routers.bridge import EdgeBridgeManager
+from app.database import get_db
+from app.middleware.auth import require_admin_pin, optional_admin
+from app.security import is_rate_limited, record_failure
+from app.config import settings
+from app.qr_service import generate_registration_token, verify_registration_token, get_lan_ip
+from app.models import Hostel, SystemSetting, Institution, College
+from app.security import verify_admin_pin as check_admin_pin
+from app.schemas import (
+    PinVerifyRequest, ResetPasswordRequest, UserResponse, AdminMachineDetailResponse,
+    AdminBookingResponse, AdminQueueResponse, SmartPlugResponse, TelemetryReadingResponse,
+    SystemSettingsResponse, SystemSettingsUpdateRequest,
+    OnboardingQrResponse, VerifyQrRequest,
+    HostelResponse, HostelCreate, HostelUpdate,
+    InstitutionResponse, InstitutionCreate, CollegeResponse, CollegeCreate
+)
+from app.repositories import (
+    MachineRepository, BookingRepository, QueueRepository,
+    UserRepository, SmartPlugRepository, TelemetryRepository
+)
+from app.routers.bridge import EdgeBridgeManager
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 @router.post("/verify-pin")
-async def verify_admin_pin(req: PinVerifyRequest, db: AsyncSession = Depends(get_db)):
+async def verify_admin_pin(req: PinVerifyRequest, request: Request, db: AsyncSession = Depends(get_db)):
     """Verifies the Admin PIN against the database-backed salted hash."""
+    key = f"pin:{request.client.host if request.client else 'unknown'}"
+    if is_rate_limited(key):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many failed attempts. Try again later.")
     is_valid = await check_admin_pin(req.pin, db)
     if is_valid:
         return {"status": "success", "valid": True, "message": "Admin PIN authenticated successfully."}
+    record_failure(key)
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="Invalid Admin PIN."
@@ -100,7 +84,8 @@ async def get_admin_machines(hostel_id: Optional[str] = None, db: AsyncSession =
                 estimated_end_at=active_booking.estimated_end_at,
                 cleared_at=active_booking.cleared_at,
                 user_name=user_name,
-                user_email=user_email
+                user_email=user_email,
+                room_number=user.room_number if user else None
             )
 
         # 2. Resolve Queue user details
@@ -119,7 +104,8 @@ async def get_admin_machines(hostel_id: Optional[str] = None, db: AsyncSession =
                     position=q.position,
                     status=q.status,
                     user_name=user_name,
-                    user_email=user_email
+                    user_email=user_email,
+                    room_number=user.room_number if user else None
                 )
             )
 
@@ -148,11 +134,33 @@ async def get_admin_machines(hostel_id: Optional[str] = None, db: AsyncSession =
 
     return response
 
+@router.post("/machines/{machine_id}/force-clear", dependencies=[Depends(require_admin_pin)])
+async def force_clear_machine(machine_id: UUID, db: AsyncSession = Depends(get_db)):
+    """Admin override: clears the active booking regardless of who holds it."""
+    from app.routers.machines import clear_machine
+    await clear_machine(machine_id, db=db, authorization=None, is_admin=True)
+    return {"status": "success", "message": "Machine cleared by admin."}
+
 @router.get("/users", response_model=List[UserResponse], dependencies=[Depends(require_admin_pin)])
 async def get_all_users(db: AsyncSession = Depends(get_db)):
     """List all registered users (Admin only)."""
     users = await UserRepository.get_all(db)
     return [UserResponse.model_validate(u) for u in users]
+
+@router.post("/users/{user_id}/reset-password", dependencies=[Depends(require_admin_pin)])
+async def reset_resident_password(user_id: UUID, req: ResetPasswordRequest, db: AsyncSession = Depends(get_db)):
+    """Admin sets a new password for a resident who forgot theirs."""
+    from app.routers.auth import make_password_hash
+    if len(req.new_password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters.")
+    user = await UserRepository.get_by_id(db, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="Resident not found.")
+    if user.is_admin or user.role == "admin":
+        raise HTTPException(status_code=403, detail="Administrator accounts cannot be reset here.")
+    user.hashed_password = make_password_hash(req.new_password)
+    await db.commit()
+    return {"status": "success", "message": f"Password reset for {user.name} (Room {user.room_number})."}
 
 @router.get("/usage-stats", dependencies=[Depends(require_admin_pin)])
 async def get_usage_stats(db: AsyncSession = Depends(get_db)):
@@ -190,10 +198,7 @@ async def get_database_status(target: str = "local"):
     Returns connection health and table listing with row counts
     for the specified target ('local' or 'cloud').
     """
-    try:
-        from app.database_portal_service import DatabasePortalService
-    except ImportError:
-        from ..database_portal_service import DatabasePortalService
+    from app.database_portal_service import DatabasePortalService
 
     return await DatabasePortalService.get_status(target)
 
@@ -207,10 +212,7 @@ async def get_database_table_data(
     """
     Returns schema columns and paginated row records for a given table.
     """
-    try:
-        from app.database_portal_service import DatabasePortalService
-    except ImportError:
-        from ..database_portal_service import DatabasePortalService
+    from app.database_portal_service import DatabasePortalService
 
     try:
         return await DatabasePortalService.get_table_data(
@@ -227,10 +229,7 @@ async def execute_database_query(req: DatabaseQueryRequest):
     """
     Executes a read-only SQL query against either Local (SQLite) or Cloud (PostgreSQL).
     """
-    try:
-        from app.database_portal_service import DatabasePortalService
-    except ImportError:
-        from ..database_portal_service import DatabasePortalService
+    from app.database_portal_service import DatabasePortalService
 
     try:
         return await DatabasePortalService.execute_query(
@@ -245,8 +244,9 @@ async def execute_database_query(req: DatabaseQueryRequest):
 # ==========================================
 
 @router.get("/settings", response_model=SystemSettingsResponse)
-async def get_admin_system_settings(db: AsyncSession = Depends(get_db)):
-    """Retrieve system timezone, QR onboarding policy, edge status, and clock settings."""
+async def get_admin_system_settings(db: AsyncSession = Depends(get_db), is_admin: bool = Depends(optional_admin)):
+    """Retrieve system timezone, QR onboarding policy, edge status, and clock settings.
+    The edge bridge token and connected-edge details are only included for a valid admin PIN."""
     h_res = await db.execute(select(Hostel).where(Hostel.is_active.is_(True)))
     hostels_count = len(h_res.scalars().all())
     connected = EdgeBridgeManager.get_connected_edges_summary()
@@ -267,10 +267,10 @@ async def get_admin_system_settings(db: AsyncSession = Depends(get_db)):
         default_timezone="Asia/Kolkata",
         server_time_utc=datetime.now(timezone.utc),
         require_qr_onboarding=qr_onboarding,
-        edge_bridge_token=settings.edge_bridge_token,
+        edge_bridge_token=settings.edge_bridge_token if is_admin else None,
         default_hostel_id=default_hostel,
         active_hostels_count=hostels_count,
-        connected_edges=connected,
+        connected_edges=connected if is_admin else [],
         institution_name=inst_name,
         institution_logo=inst_logo,
         hostel_logo=hostel_logo

@@ -45,41 +45,41 @@ const filterType = ref('all') // 'all' | 'washers' | 'dryers' | 'free' | 'uncoll
 const pushAlertEnabled = ref(true)
 const anonymousBuzzEnabled = ref(true)
 
-// Helper to humanize cycle stage from power and elapsed time
-const getCycleStageInfo = (powerW, elapsedMin, isUncollected = false) => {
+// Typical cycle length by machine type; shown only as an estimate
+const typicalMinutes = (type) => (type === 'dryer' ? 60 : 45)
+
+// Helper to humanize cycle stage from power and elapsed time.
+// Machines without a smart plug cannot report a stage or an end time, so say so.
+const getCycleStageInfo = (powerW, elapsedMin, isUncollected = false, type = 'washer', hasPlug = true) => {
+  const neutral = 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20'
   if (isUncollected) {
     return {
-      stage: '🧺 Cycle Finished • Uncollected',
-      badgeClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+      stage: 'Cycle finished • Uncollected',
+      badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
       remainingMin: 0
     }
   }
-  const remaining = Math.max(0, 45 - (elapsedMin || 0))
+  if (!hasPlug) {
+    return { stage: 'In use • progress not tracked', badgeClass: neutral, remainingMin: null }
+  }
+  const remaining = Math.max(0, typicalMinutes(type) - (elapsedMin || 0))
+  const notStarted = (elapsedMin || 0) <= 2
+  const sky = 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20'
+  const idle = 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20'
 
-  if (powerW >= 150.0) {
-    return {
-      stage: '🌀 Washing & Agitating',
-      badgeClass: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
-      remainingMin: remaining
-    }
-  } else if (powerW >= 5.0 && powerW < 150.0) {
-    return {
-      stage: '💧 Water Fill / Rinse',
-      badgeClass: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20',
-      remainingMin: remaining
-    }
-  } else if (powerW > 0.0 && powerW < 5.0) {
-    return {
-      stage: (elapsedMin || 0) <= 2 ? '⏳ Ready • Start Machine' : '⏳ Soaking Pause',
-      badgeClass: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
-      remainingMin: remaining
-    }
-  } else {
-    return {
-      stage: (elapsedMin || 0) <= 2 ? '⏳ Ready • Start Machine' : elapsedMin > 35 ? '💨 Final Spin Down' : '⏳ Soaking Pause',
-      badgeClass: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
-      remainingMin: remaining
-    }
+  if (type === 'dryer') {
+    if (powerW >= 150.0) return { stage: 'Drying', badgeClass: sky, remainingMin: remaining }
+    return { stage: notStarted ? 'Ready • Start the dryer' : 'Paused or cooling down', badgeClass: idle, remainingMin: remaining }
+  }
+  if (powerW >= 150.0) return { stage: 'Washing', badgeClass: sky, remainingMin: remaining }
+  if (powerW >= 5.0) {
+    return { stage: 'Filling or rinsing', badgeClass: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20', remainingMin: remaining }
+  }
+  if (powerW > 0.0) return { stage: notStarted ? 'Ready • Start the machine' : 'Soaking pause', badgeClass: idle, remainingMin: remaining }
+  return {
+    stage: notStarted ? 'Ready • Start the machine' : elapsedMin > 35 ? 'Final spin down' : 'Soaking pause',
+    badgeClass: idle,
+    remainingMin: remaining
   }
 }
 
@@ -91,8 +91,8 @@ const myMachine = ref({
   location: 'Block B • 2nd Floor',
   isOn: false,
   runningMinutes: 0,
-  cycleStage: '🌀 Active Washing',
-  stageBadgeClass: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
+  cycleStage: 'In use',
+  stageBadgeClass: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20',
   remainingMinutes: 30,
   startedAt: '',
   notifyWhenOff: false
@@ -124,6 +124,14 @@ const formattedDate = computed(() => {
   return formatDate(new Date())
 })
 
+// Honest hardware summary for the header chip (instead of a hardcoded "connected")
+const plugSummary = computed(() => {
+  const withPlug = machines.value.filter(m => m.hasPlug)
+  if (withPlug.length === 0) return 'No smart plugs linked · status comes from bookings'
+  const online = withPlug.filter(m => m.isPlugOnline).length
+  return `${online} of ${withPlug.length} smart plugs online`
+})
+
 // User and Hostel resolution
 const currentUser = ref(null)
 
@@ -138,6 +146,8 @@ const loadCurrentUser = () => {
     return null
   }
 }
+
+const authHeaders = (u) => (u?.token ? { Authorization: `Bearer ${u.token}` } : {})
 
 const getCurrentUser = () => {
   return currentUser.value || loadCurrentUser()
@@ -219,8 +229,10 @@ const fetchBackendData = async () => {
     if (data && Array.isArray(data)) {
       machines.value = data.map((m) => {
         const powerW = m.latest_power_w ?? 0
-        const isPlugOnline = m.is_plug_online !== false && m.status !== 'offline'
-        const isBooked = m.status === 'in_use'
+        const hasPlug = m.is_plug_online !== null && m.is_plug_online !== undefined
+        const hardwareOffline = m.is_plug_online === false || m.status === 'offline'
+        const isPlugOnline = !hardwareOffline
+        const isBooked = m.status === 'in_use' || !!m.active_booking
         const isMotorRunning = isPlugOnline && powerW >= 10.0
         const isUncollected = isPlugOnline && (m.status === 'idle_full' || m.status === 'uncollected')
         
@@ -232,20 +244,23 @@ const fetchBackendData = async () => {
           }
         }
 
-        const stageInfo = getCycleStageInfo(powerW, elapsed, isUncollected)
-        const machineStatus = !isPlugOnline ? 'offline' : isUncollected ? 'uncollected' : (isBooked || isMotorRunning) ? 'in-use' : 'available'
+        const machineType = m.type || (m.name.toLowerCase().includes('dryer') ? 'dryer' : 'washer')
+        const stageInfo = getCycleStageInfo(powerW, elapsed, isUncollected, machineType, hasPlug)
+        // A booking outranks hardware state: someone holds this machine even if its plug is unreachable
+        const machineStatus = isUncollected ? 'uncollected' : (isBooked || isMotorRunning) ? 'in-use' : hardwareOffline ? 'offline' : 'available'
 
         return {
           id: m.id,
           name: m.name,
-          type: m.type || (m.name.toLowerCase().includes('dryer') ? 'dryer' : 'washer'),
+          type: machineType,
           location: m.location || `${currentHostelName.value} • 2nd Floor`,
           isOn: isMotorRunning,
           status: machineStatus,
           isPlugOnline: isPlugOnline,
+          hasPlug: hasPlug,
           runningMinutes: elapsed,
-          cycleStage: !isPlugOnline ? '🔌 Plug Unplugged / Offline' : stageInfo.stage,
-          stageBadgeClass: !isPlugOnline ? 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20' : stageInfo.badgeClass,
+          cycleStage: !isPlugOnline ? (isBooked ? 'Booked · plug offline, status may lag' : 'Plug unplugged or offline') : stageInfo.stage,
+          stageBadgeClass: !isPlugOnline ? 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20' : stageInfo.badgeClass,
           remainingMinutes: !isPlugOnline ? 0 : stageInfo.remainingMin,
           finishedAgoMin: isUncollected ? (m.finished_ago_min || 0) : undefined,
           powerDraw: !isPlugOnline ? '0W' : `${powerW.toFixed(0)}W`,
@@ -274,11 +289,15 @@ const fetchBackendData = async () => {
         const pwr = myActiveMachine.latest_power_w ?? 0
         const isMotorRunning = pwr >= 10.0
         const isUncoll = myActiveMachine.status === 'idle_full' || myActiveMachine.status === 'uncollected'
-        const stageInfo = getCycleStageInfo(pwr, elapsedMin, isUncoll)
+        const myType = myActiveMachine.type || (myActiveMachine.name.toLowerCase().includes('dryer') ? 'dryer' : 'washer')
+        const myHasPlug = myActiveMachine.is_plug_online !== null && myActiveMachine.is_plug_online !== undefined
+        const stageInfo = getCycleStageInfo(pwr, elapsedMin, isUncoll, myType, myHasPlug)
         myMachine.value = {
           claimed: true,
           id: myActiveMachine.id,
           name: myActiveMachine.name,
+          type: myType,
+          hasPlug: myHasPlug,
           location: `${currentHostelName.value} • 2nd Floor`,
           isOn: isMotorRunning,
           isCompleted: isUncoll,
@@ -317,7 +336,9 @@ onMounted(async () => {
   intervalId = setInterval(() => {
     if (myMachine.value.claimed && myMachine.value.isOn) {
       myMachine.value.runningMinutes += 1
-      myMachine.value.remainingMinutes = Math.max(0, 45 - myMachine.value.runningMinutes)
+      if (myMachine.value.remainingMinutes != null) {
+        myMachine.value.remainingMinutes = Math.max(0, typicalMinutes(myMachine.value.type) - myMachine.value.runningMinutes)
+      }
     }
 
     machines.value = machines.value.map((m) => {
@@ -326,7 +347,7 @@ onMounted(async () => {
         return {
           ...m,
           runningMinutes: nextRun,
-          remainingMinutes: Math.max(0, 45 - nextRun)
+          remainingMinutes: m.remainingMinutes == null ? null : Math.max(0, typicalMinutes(m.type) - nextRun)
         }
       }
       if (m.status === 'uncollected' && m.finishedAgoMin !== undefined) {
@@ -362,12 +383,14 @@ const handleClaimMachine = async (machine) => {
   const pwr = machine.latest_power_w || 0.0
   const isMotorRunning = pwr >= 10.0
   const stageInfo = isMotorRunning
-    ? getCycleStageInfo(pwr, 0)
-    : {
-        stage: '⏳ Ready • Start Machine',
-        badgeClass: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
-        remainingMin: 45
-      }
+    ? getCycleStageInfo(pwr, 0, false, machine.type, machine.hasPlug !== false)
+    : machine.hasPlug === false
+      ? getCycleStageInfo(0, 0, false, machine.type, false)
+      : {
+          stage: machine.type === 'dryer' ? 'Ready • Start the dryer' : 'Ready • Start the machine',
+          badgeClass: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20',
+          remainingMin: typicalMinutes(machine.type)
+        }
 
   machines.value = machines.value.map((m) =>
     m.id === machine.id
@@ -378,7 +401,7 @@ const handleClaimMachine = async (machine) => {
           runningMinutes: 0,
           cycleStage: stageInfo.stage,
           stageBadgeClass: stageInfo.badgeClass,
-          remainingMinutes: 45,
+          remainingMinutes: stageInfo.remainingMin,
           powerDraw: `${pwr.toFixed(0)}W`
         }
       : m
@@ -388,13 +411,15 @@ const handleClaimMachine = async (machine) => {
     claimed: true,
     id: machine.id,
     name: machine.name,
+    type: machine.type,
+    hasPlug: machine.hasPlug,
     location: machine.location || `${currentHostelName.value} • 2nd Floor`,
     isOn: isMotorRunning,
     isCompleted: false,
     runningMinutes: 0,
     cycleStage: stageInfo.stage,
     stageBadgeClass: stageInfo.badgeClass,
-    remainingMinutes: 45,
+    remainingMinutes: stageInfo.remainingMin,
     powerDraw: `${pwr.toFixed(0)}W`,
     startedAt: startTime,
     notifyWhenOff: true
@@ -415,6 +440,7 @@ const handleClaimMachine = async (machine) => {
     } else {
       await $fetch(`${apiBase}/api/machines/${machine.id}/claim`, {
         method: 'POST',
+        headers: authHeaders(user),
         body: { user_id: user.id, duration_minutes: 45 }
       })
     }
@@ -456,8 +482,8 @@ const handleReleaseMachine = async () => {
     location: '',
     isOn: false,
     runningMinutes: 0,
-    cycleStage: '🌀 Active Washing',
-    stageBadgeClass: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
+    cycleStage: 'In use',
+    stageBadgeClass: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20',
     remainingMinutes: 0,
     powerDraw: '0W',
     startedAt: '',
@@ -478,6 +504,7 @@ const handleReleaseMachine = async () => {
       } else {
         await $fetch(`${apiBase}/api/machines/${machineId}/clear`, {
           method: 'POST',
+          headers: authHeaders(user),
           body: { user_id: user.id }
         })
       }
@@ -506,6 +533,7 @@ const handleSendBuzz = async (machineId, machineName, isUncollected = false) => 
   try {
     await $fetch(`${apiBase}/api/machines/${machineId}/ping`, {
       method: 'POST',
+      headers: authHeaders(user),
       body: { user_id: user?.id, target: 'occupant' }
     })
   } catch (e) {
@@ -534,6 +562,7 @@ const handleJoinQueue = async (machine) => {
   try {
     await $fetch(`${apiBase}/api/machines/${machine.id}/queue/join`, {
       method: 'POST',
+      headers: authHeaders(user),
       body: { user_id: user.id }
     })
     showToast(`Joined waitlist for ${machine.name}! You'll be alerted when free 📋`)
@@ -554,6 +583,7 @@ const handleLeaveQueue = async (machine) => {
   try {
     await $fetch(`${apiBase}/api/machines/${machine.id}/queue/leave`, {
       method: 'POST',
+      headers: authHeaders(user),
       body: { user_id: user.id }
     })
     showToast(`Left waitlist for ${machine.name}.`)
@@ -604,7 +634,7 @@ const { isConnected: isWsConnected } = useLocalWebSocket(apiBase, (event) => {
             status: 'offline',
             isPlugOnline: false,
             cycleStage: '🔌 Plug Unplugged / Offline',
-            stageBadgeClass: 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20',
+            stageBadgeClass: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
             powerDraw: '0W'
           }
         }
@@ -624,7 +654,7 @@ const { isConnected: isWsConnected } = useLocalWebSocket(apiBase, (event) => {
       if (!isOnline) {
         myMachine.value.isOn = false
         myMachine.value.cycleStage = '🔌 Plug Unplugged / Offline'
-        myMachine.value.stageBadgeClass = 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20'
+        myMachine.value.stageBadgeClass = 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20'
         myMachine.value.powerDraw = '0W'
       } else {
         const stageInfo = getCycleStageInfo(powerW, myMachine.value.runningMinutes)
@@ -640,7 +670,7 @@ const { isConnected: isWsConnected } = useLocalWebSocket(apiBase, (event) => {
   } else if (event.type === 'machine_status_change') {
     fetchBackendData()
   }
-})
+}, () => ({ token: getCurrentUser()?.token }))
 </script>
 
 <template>
@@ -678,9 +708,10 @@ const { isConnected: isWsConnected } = useLocalWebSocket(apiBase, (event) => {
         :my-machine="myMachine"
         :dark-mode="darkMode"
         :formatted-date="formattedDate"
+        :plug-summary="plugSummary"
         @open-settings="showSettings = true"
         @view-profile="activeTab = 'profile'"
-        @notify-click="showToast('Smart plug telemetry updated seconds ago')"
+        @notify-click="showToast(lastSyncTime ? `Last updated ${Math.max(0, Math.round((Date.now() - lastSyncTime.getTime()) / 1000))}s ago` : 'Not updated yet')"
       />
 
       <!-- MAIN CONTENT DASHBOARD -->
@@ -727,7 +758,7 @@ const { isConnected: isWsConnected } = useLocalWebSocket(apiBase, (event) => {
               <h2 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
                 {{ activeTab === 'home' ? 'Here’s your active laundry status' : activeTab === 'machines' ? 'Hostel Laundry Appliances' : 'Resident Profile' }}
               </h2>
-              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
                 {{ activeTab === 'home' ? `${currentHostelName} • Real-time live status` : activeTab === 'machines' ? `${currentHostelName} • Claim free units or nudge finished loads` : `${currentHostelName} Resident Profile` }}
               </p>
             </div>
@@ -792,7 +823,7 @@ const { isConnected: isWsConnected } = useLocalWebSocket(apiBase, (event) => {
                 <h3 class="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
                   All Available & In-Use Units
                 </h3>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
                   Claim free units or send polite peer buzzes for finished loads
                 </p>
               </div>
@@ -808,7 +839,7 @@ const { isConnected: isWsConnected } = useLocalWebSocket(apiBase, (event) => {
                     filterType === f.id
                       ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs'
                       : darkMode
-                      ? 'bg-slate-800 text-slate-400 hover:text-white'
+                      ? 'bg-slate-800 text-slate-600 hover:text-white'
                       : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 shadow-2xs'
                   ]"
                 >

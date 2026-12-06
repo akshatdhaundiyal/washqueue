@@ -33,7 +33,7 @@ const onSubmit = () => {
     >
       <div 
         class="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center mb-4 border transition-colors"
-        :class="darkMode ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-emerald-50 border-emerald-200/80 text-emerald-600'"
+        :class="darkMode ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-emerald-50 border-emerald-200/80 text-emerald-700'"
       >
         <Lock class="w-6 h-6" />
       </div>
@@ -50,7 +50,7 @@ const onSubmit = () => {
           <input 
             v-model="inputPin"
             type="password" 
-            maxlength="8" 
+            maxlength="64" 
             placeholder="••••" 
             required
             autofocus
@@ -75,7 +75,7 @@ const onSubmit = () => {
       <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center text-xs">
         <NuxtLink
           to="/login"
-          class="font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1.5"
+          class="font-medium text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1.5"
         >
           <span>Return to Common Sign In</span>
           <ArrowRight class="w-3 h-3" />

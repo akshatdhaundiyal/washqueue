@@ -38,7 +38,7 @@ const handleReturn = () => {
         darkMode ? 'bg-[#10131a] border-slate-800' : 'bg-slate-50/90 border-slate-200'
       ]"
     >
-      <div class="relative w-14 h-14 mx-auto mb-3 flex items-center justify-center rounded-2xl bg-amber-500/10 dark:bg-amber-400/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+      <div class="relative w-14 h-14 mx-auto mb-3 flex items-center justify-center rounded-2xl bg-amber-500/10 dark:bg-amber-400/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
         <Clock class="w-7 h-7 animate-pulse" />
         <span class="absolute -top-1 -right-1 flex h-3 w-3">
           <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
@@ -46,14 +46,14 @@ const handleReturn = () => {
         </span>
       </div>
 
-      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-700/60 mb-2">
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-700/60 mb-2">
         <span>Pending Administrator Approval</span>
       </div>
 
       <h3 class="text-base font-bold text-slate-900 dark:text-white">
         Registration Request Sent!
       </h3>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs mx-auto leading-relaxed">
+      <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 max-w-xs mx-auto leading-relaxed">
         Your room registration has been submitted to the hostel administrator for review.
       </p>
 
@@ -65,7 +65,7 @@ const handleReturn = () => {
         </div>
         <div class="flex items-center justify-between">
           <span class="text-slate-400 font-medium">Room Number:</span>
-          <span class="font-bold font-mono text-sky-600 dark:text-sky-400">{{ registrationData?.room_number }}</span>
+          <span class="font-bold font-mono text-sky-700 dark:text-sky-400">{{ registrationData?.room_number }}</span>
         </div>
         <div v-if="registrationData?.phone" class="flex items-center justify-between">
           <span class="text-slate-400 font-medium">Mobile:</span>
@@ -77,7 +77,7 @@ const handleReturn = () => {
         </div>
       </div>
 
-      <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-3 leading-relaxed">
+      <p class="text-xs text-slate-600 dark:text-slate-400 mt-3 leading-relaxed">
         Once the administrator approves your room request, you will be able to sign in immediately using your password.
       </p>
 

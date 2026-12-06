@@ -6,36 +6,20 @@ from typing import List
 import datetime
 from sqlalchemy import select
 
-try:
-    from app.database import get_db
-    from app.middleware.auth import require_admin_pin
-    from app.schemas import (
-        SmartPlugCreate, SmartPlugUpdate, SmartPlugResponse, 
-        TelemetryReadingResponse, TelemetryHistoryResponse, TelemetryHistoryPoint,
-        CalibrationUpdateRequest, CalibrationUpdateResponse
-    )
-    from app.repositories import SmartPlugRepository, TelemetryRepository, MachineRepository
-    from app.smart_plug_providers.registry import get_provider
-    from app.tuya_sync_service import TuyaSyncService
-    from app.telemetry_service import process_plug_telemetry
-    from app.models import TelemetryReading, SmartPlug, Machine
-    from app.routers.websocket import ws_manager
-    from app.routers.bridge import EdgeBridgeManager
-except ImportError:
-    from ..database import get_db
-    from ..middleware.auth import require_admin_pin
-    from ..schemas import (
-        SmartPlugCreate, SmartPlugUpdate, SmartPlugResponse, 
-        TelemetryReadingResponse, TelemetryHistoryResponse, TelemetryHistoryPoint,
-        CalibrationUpdateRequest, CalibrationUpdateResponse
-    )
-    from ..repositories import SmartPlugRepository, TelemetryRepository, MachineRepository
-    from ..smart_plug_providers.registry import get_provider
-    from ..tuya_sync_service import TuyaSyncService
-    from ..telemetry_service import process_plug_telemetry
-    from ..models import TelemetryReading, SmartPlug, Machine
-    from ..routers.websocket import ws_manager
-    from .bridge import EdgeBridgeManager
+from app.database import get_db
+from app.middleware.auth import require_admin_pin
+from app.schemas import (
+    SmartPlugCreate, SmartPlugUpdate, SmartPlugResponse, 
+    TelemetryReadingResponse, TelemetryHistoryResponse, TelemetryHistoryPoint,
+    CalibrationUpdateRequest, CalibrationUpdateResponse
+)
+from app.repositories import SmartPlugRepository, TelemetryRepository, MachineRepository
+from app.smart_plug_providers.registry import get_provider
+from app.tuya_sync_service import TuyaSyncService
+from app.telemetry_service import process_plug_telemetry
+from app.models import TelemetryReading, SmartPlug, Machine
+from app.routers.websocket import ws_manager
+from app.routers.bridge import EdgeBridgeManager
 
 router = APIRouter(prefix="/api/smart-plugs", tags=["smart-plugs"], dependencies=[Depends(require_admin_pin)])
 

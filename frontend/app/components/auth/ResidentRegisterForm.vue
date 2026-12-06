@@ -86,12 +86,12 @@ const handleSubmit = () => {
           <span>Hostel Desk Scan Verified</span>
         </span>
         <!-- Session Countdown Pill -->
-        <span class="inline-flex items-center gap-1 text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border border-emerald-300/50 dark:border-emerald-700/50">
-          <Clock class="w-3 h-3 text-emerald-600 dark:text-emerald-400 animate-pulse" />
+        <span class="inline-flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border border-emerald-300/50 dark:border-emerald-700/50">
+          <Clock class="w-3 h-3 text-emerald-700 dark:text-emerald-400 animate-pulse" />
           <span>{{ formattedTimeRemaining }}</span>
         </span>
       </div>
-      <p class="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
+      <p class="text-xs text-emerald-800/80 dark:text-emerald-300/80">
         Locked to <strong class="text-emerald-900 dark:text-emerald-100">{{ verifiedHostel || hostelName }}</strong> laundry hub.
       </p>
     </div>
@@ -101,18 +101,18 @@ const handleSubmit = () => {
       v-else
       class="p-3 rounded-2xl border bg-sky-50/60 dark:bg-sky-950/30 border-sky-200/70 dark:border-sky-800/50 flex items-center gap-2.5 text-xs text-sky-800 dark:text-sky-300"
     >
-      <Sparkles class="w-4 h-4 shrink-0 text-sky-600 dark:text-sky-400" />
+      <Sparkles class="w-4 h-4 shrink-0 text-sky-700 dark:text-sky-400" />
       <span>Instant Resident Registration • Select your hostel and room below.</span>
     </div>
 
     <form @submit.prevent="handleSubmit" class="space-y-3">
       <!-- Hostel Selection -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+        <label class="text-xs font-bold text-slate-600 dark:text-slate-400 block mb-1" for="residentregisterform-f1">
           Hostel / Residence Hall
         </label>
         <div class="relative">
-          <select
+          <select id="residentregisterform-f1"
             :value="selectedHostelId"
             @change="emit('select-hostel', $event.target.value)"
             required
@@ -129,10 +129,10 @@ const handleSubmit = () => {
 
       <!-- Full Name -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+        <label class="text-xs font-bold text-slate-600 dark:text-slate-400 block mb-1" for="residentregisterform-f2">
           Full Resident Name
         </label>
-        <input
+        <input id="residentregisterform-f2"
           v-model="studentName"
           type="text"
           required
@@ -148,10 +148,10 @@ const handleSubmit = () => {
 
       <!-- Room Number -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+        <label class="text-xs font-bold text-slate-600 dark:text-slate-400 block mb-1" for="residentregisterform-f3">
           Room Number
         </label>
-        <input
+        <input id="residentregisterform-f3"
           v-model="studentRoom"
           type="text"
           required
@@ -167,11 +167,11 @@ const handleSubmit = () => {
 
       <!-- Mobile Phone (For Cycle WhatsApp/SMS Alerts) -->
       <div>
-        <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
-          Mobile Phone Number <span class="font-normal text-slate-400">(Optional • for cycle alerts)</span>
+        <label class="text-xs font-bold text-slate-600 dark:text-slate-400 block mb-1" for="residentregisterform-f4">
+          Mobile Phone Number <span class="font-normal text-slate-600 dark:text-slate-400">(Optional • for cycle alerts)</span>
         </label>
         <div class="relative">
-          <input
+          <input id="residentregisterform-f4"
             v-model="studentPhone"
             type="tel"
             placeholder="e.g. 9876543210"
@@ -189,12 +189,12 @@ const handleSubmit = () => {
       <!-- Password -->
       <div>
         <div class="flex items-center justify-between mb-1">
-          <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
+          <label class="text-xs font-bold text-slate-600 dark:text-slate-400 block" for="residentregisterform-f5">
             Create Password
           </label>
         </div>
         <div class="relative">
-          <input
+          <input id="residentregisterform-f5"
             v-model="studentPassword"
             :type="showPassword ? 'text' : 'password'"
             required
@@ -209,7 +209,7 @@ const handleSubmit = () => {
           <button
             type="button"
             @click="showPassword = !showPassword"
-            class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+            class="absolute right-3 top-2.5 text-slate-600 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
           >
             <EyeOff v-if="showPassword" class="w-4 h-4" />
             <Eye v-else class="w-4 h-4" />
@@ -229,12 +229,12 @@ const handleSubmit = () => {
     </form>
 
     <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-center">
-      <p class="text-[11px] text-slate-500 dark:text-slate-400">
+      <p class="text-xs text-slate-600 dark:text-slate-400">
         Already registered?
         <button
           type="button"
           @click="emit('switch-to-login')"
-          class="text-sky-600 dark:text-sky-400 font-bold hover:underline ml-1 cursor-pointer"
+          class="text-sky-700 dark:text-sky-400 font-bold hover:underline ml-1 cursor-pointer"
         >
           Sign In to Room
         </button>

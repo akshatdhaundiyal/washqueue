@@ -188,7 +188,7 @@ const exportToCsv = () => {
 </script>
 
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+  <div v-if="isOpen" v-dialog="{ close: () => emit('close'), label: 'Power usage graph' }" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
     <div 
       class="rounded-[32px] p-6 max-w-3xl w-full space-y-5 border shadow-2xl transition-all animate-fadeIn"
       :class="darkMode ? 'bg-[#121824] border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'"
@@ -198,10 +198,10 @@ const exportToCsv = () => {
         <div>
           <div class="flex items-center gap-2">
             <span class="text-xs font-mono font-bold text-[#10b981]">APPLIANCE_POWER_TELEMETRY</span>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full border" :class="darkMode ? 'bg-white/5 border-white/10 text-slate-400' : 'bg-slate-100 border-slate-200 text-slate-600'">
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full border" :class="darkMode ? 'bg-white/5 border-white/10 text-slate-400' : 'bg-slate-100 border-slate-200 text-slate-600'">
               Telemetry Archive (Last 4 Hours • {{ getTimezoneAbbr() }})
             </span>
-            <span class="flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
+            <span class="flex items-center gap-1 text-xs font-mono px-2 py-0.5 rounded-full border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               Auto-Sync DB (3s)
             </span>
@@ -241,7 +241,7 @@ const exportToCsv = () => {
         <!-- 1. Latest Power from Database -->
         <div class="p-3 rounded-2xl border relative overflow-hidden" :class="darkMode ? 'bg-[#0a0e17] border-emerald-500/30' : 'bg-emerald-50/50 border-emerald-200'">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-mono uppercase font-bold text-emerald-500">Latest Live Load</span>
+            <span class="text-xs font-mono uppercase font-bold text-emerald-500">Latest Live Load</span>
             <span class="flex h-2 w-2 relative">
               <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
@@ -254,7 +254,7 @@ const exportToCsv = () => {
 
         <!-- 2. Peak Power -->
         <div class="p-3 rounded-2xl border" :class="darkMode ? 'bg-[#0a0e17] border-white/5' : 'bg-slate-50 border-slate-200'">
-          <span class="text-[10px] font-mono uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Peak Power</span>
+          <span class="text-xs font-mono uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Peak Power</span>
           <span class="text-lg font-mono font-black text-emerald-500 block mt-0.5 tabular-nums">
             {{ history?.peak_power_w ?? 0 }} W
           </span>
@@ -262,7 +262,7 @@ const exportToCsv = () => {
 
         <!-- 3. Avg Active Load -->
         <div class="p-3 rounded-2xl border" :class="darkMode ? 'bg-[#0a0e17] border-white/5' : 'bg-slate-50 border-slate-200'">
-          <span class="text-[10px] font-mono uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Avg Active Load</span>
+          <span class="text-xs font-mono uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Avg Active Load</span>
           <span class="text-lg font-mono font-black text-amber-500 block mt-0.5 tabular-nums">
             {{ history?.avg_power_w ?? 0 }} W
           </span>
@@ -270,7 +270,7 @@ const exportToCsv = () => {
 
         <!-- 4. Data Samples (Local vs Cloud) -->
         <div class="p-3 rounded-2xl border" :class="darkMode ? 'bg-[#0a0e17] border-white/5' : 'bg-slate-50 border-slate-200'">
-          <span class="text-[10px] font-mono uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Samples In Horizon</span>
+          <span class="text-xs font-mono uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Samples In Horizon</span>
           <span class="text-xs font-mono font-bold block mt-1 tabular-nums flex items-center justify-between">
             <span class="text-emerald-400">🟢 {{ history?.local_points_count ?? 0 }} local</span>
             <span class="text-sky-400">🔷 {{ history?.cloud_points_count ?? 0 }} cloud</span>
@@ -284,7 +284,7 @@ const exportToCsv = () => {
         @mouseleave="hoveredPointIndex = null"
       >
         <!-- Legend Header -->
-        <div class="flex items-center justify-between text-[11px] font-mono mb-2">
+        <div class="flex items-center justify-between text-xs font-mono mb-2">
           <div class="flex items-center gap-4">
             <span class="flex items-center gap-1.5 text-emerald-400 font-bold">
               <span class="w-3 h-0.5 bg-emerald-400 inline-block"></span>
@@ -296,7 +296,7 @@ const exportToCsv = () => {
             </span>
           </div>
 
-          <span class="text-[10px] text-slate-400">Hover points to inspect history • Leaves default to latest</span>
+          <span class="text-xs text-slate-400">Hover points to inspect history • Leaves default to latest</span>
         </div>
 
         <!-- Loading State -->
@@ -436,7 +436,7 @@ const exportToCsv = () => {
           </svg>
 
           <!-- X-Axis Time Labels (Automatically derived from the latest database record) -->
-          <div class="flex justify-between text-[10px] font-mono px-3 pt-2">
+          <div class="flex justify-between text-xs font-mono px-3 pt-2">
             <div 
               v-for="tick in timeTicks" 
               :key="tick.offset" 
@@ -448,7 +448,7 @@ const exportToCsv = () => {
               >
                 {{ tick.label }}
               </span>
-              <span class="text-[9px] text-slate-400 block">{{ tick.offset }}</span>
+              <span class="text-xs text-slate-400 block">{{ tick.offset }}</span>
             </div>
           </div>
 
@@ -461,11 +461,11 @@ const exportToCsv = () => {
             <div v-if="hoveredPointIndex !== null && graphMetrics.points[hoveredPointIndex]" class="space-y-2 animate-fadeIn">
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                 <div class="flex items-center gap-2.5">
-                  <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                  <span class="px-2 py-0.5 rounded text-xs font-black uppercase bg-amber-500/20 text-amber-400 border border-amber-500/30">
                     🔍 POINT #{{ hoveredPointIndex + 1 }}
                   </span>
                   <span 
-                    class="px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+                    class="px-2 py-0.5 rounded text-xs font-bold uppercase"
                     :class="graphMetrics.points[hoveredPointIndex].source === 'cloud' ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'"
                   >
                     {{ graphMetrics.points[hoveredPointIndex].source === 'cloud' ? '◆ TUYA_CLOUD' : '● LOCAL_SOCKET' }}
@@ -477,22 +477,22 @@ const exportToCsv = () => {
 
                 <div class="flex items-center gap-4">
                   <div>
-                    <span class="text-[10px] uppercase text-slate-400 mr-1">Point Power:</span>
+                    <span class="text-xs uppercase text-slate-400 mr-1">Point Power:</span>
                     <span class="font-extrabold text-amber-400 tabular-nums">{{ graphMetrics.points[hoveredPointIndex].power_w }} W</span>
                   </div>
                   <div v-if="graphMetrics.points[hoveredPointIndex].voltage_v">
-                    <span class="text-[10px] uppercase text-slate-400 mr-1">Voltage:</span>
+                    <span class="text-xs uppercase text-slate-400 mr-1">Voltage:</span>
                     <span class="font-bold text-sky-400 tabular-nums">{{ graphMetrics.points[hoveredPointIndex].voltage_v }} V</span>
                   </div>
                   <div v-if="graphMetrics.points[hoveredPointIndex].current_ma">
-                    <span class="text-[10px] uppercase text-slate-400 mr-1">Current:</span>
+                    <span class="text-xs uppercase text-slate-400 mr-1">Current:</span>
                     <span class="font-bold text-emerald-400 tabular-nums">{{ graphMetrics.points[hoveredPointIndex].current_ma }} mA</span>
                   </div>
                 </div>
               </div>
 
               <!-- Persistent Sub-row showing the Latest Database Reading for continuous context -->
-              <div class="flex items-center justify-between text-[11px] font-mono pt-2 border-t border-white/10 text-slate-400">
+              <div class="flex items-center justify-between text-xs font-mono pt-2 border-t border-white/10 text-slate-400">
                 <div class="flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
                   <span class="font-semibold text-emerald-400">LATEST DB METRIC:</span>
@@ -514,12 +514,12 @@ const exportToCsv = () => {
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                   </span>
-                  <span class="text-[10px] font-black uppercase tracking-wider">LATEST DB TELEMETRY</span>
+                  <span class="text-xs font-black uppercase tracking-wider">LATEST DB TELEMETRY</span>
                 </div>
 
                 <span 
                   v-if="latestPoint?.source"
-                  class="px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+                  class="px-2 py-0.5 rounded text-xs font-bold uppercase"
                   :class="latestPoint.source === 'cloud' ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'"
                 >
                   {{ latestPoint.source === 'cloud' ? '◆ TUYA_CLOUD' : '● LOCAL_SOCKET' }}
@@ -528,20 +528,20 @@ const exportToCsv = () => {
                 <span class="font-bold tabular-nums" :class="darkMode ? 'text-slate-200' : 'text-slate-800'">
                   {{ formatPointTime(latestPoint?.timestamp) }}
                 </span>
-                <span class="text-[10px] text-slate-400 hidden sm:inline">(Live Polling 3s)</span>
+                <span class="text-xs text-slate-400 hidden sm:inline">(Live Polling 3s)</span>
               </div>
 
               <div class="flex items-center gap-4">
                 <div>
-                  <span class="text-[10px] text-slate-400 uppercase mr-1">Latest Power:</span>
+                  <span class="text-xs text-slate-400 uppercase mr-1">Latest Power:</span>
                   <span class="text-sm font-black text-emerald-400 tabular-nums">{{ latestPoint?.power_w ?? 0 }} W</span>
                 </div>
                 <div v-if="latestPoint?.voltage_v">
-                  <span class="text-[10px] text-slate-400 uppercase mr-1">Voltage:</span>
+                  <span class="text-xs text-slate-400 uppercase mr-1">Voltage:</span>
                   <span class="font-bold text-sky-400 tabular-nums">{{ latestPoint.voltage_v }} V</span>
                 </div>
                 <div v-if="latestPoint?.current_ma">
-                  <span class="text-[10px] text-slate-400 uppercase mr-1">Current:</span>
+                  <span class="text-xs text-slate-400 uppercase mr-1">Current:</span>
                   <span class="font-bold tabular-nums" :class="darkMode ? 'text-slate-200' : 'text-slate-700'">{{ latestPoint.current_ma }} mA</span>
                 </div>
               </div>

@@ -16,10 +16,7 @@ class UTCDateTime(TypeDecorator):
             return value.replace(tzinfo=datetime.timezone.utc)
         return value
 
-try:
-    from app.database import Base
-except ImportError:
-    from .database import Base
+from app.database import Base
 
 class Institution(Base):
     __tablename__ = "institutions"
@@ -83,6 +80,14 @@ class Booking(Base):
 
 class Queue(Base):
     __tablename__ = "queue"
+    __table_args__ = (
+        # A resident can hold only one live queue entry per machine, even under simultaneous joins
+        Index(
+            "uq_queue_active_user", "machine_id", "user_id", unique=True,
+            sqlite_where=text("status IN ('waiting', 'notified')"),
+            postgresql_where=text("status IN ('waiting', 'notified')"),
+        ),
+    )
 
     id = Column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     machine_id = Column(Uuid(as_uuid=True), ForeignKey("machines.id", ondelete="CASCADE"), nullable=False)

@@ -139,10 +139,10 @@ onMounted(() => {
             <Building2 class="w-5 h-5" />
           </div>
           <div>
-            <h3 class="text-sm font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
-              HOSTEL_HALL_REGISTRY
+            <h3 class="text-sm font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
+              Hostel halls
             </h3>
-            <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+            <p class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
               Multi-hostel partition management. Appliances, registrations, and queues are strictly partitioned per hostel.
             </p>
           </div>
@@ -169,11 +169,11 @@ onMounted(() => {
         >
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30">
+              <span class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30">
                 {{ hostel.code }}
               </span>
               <span
-                class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
+                class="px-2 py-0.5 rounded-full text-xs font-mono font-bold"
                 :class="hostel.is_active ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-slate-500/15 text-slate-400 border border-slate-500/30'"
               >
                 {{ hostel.is_active ? 'Active' : 'Inactive' }}
@@ -182,10 +182,10 @@ onMounted(() => {
             <h4 class="text-sm font-bold font-mono" :class="darkMode ? 'text-white' : 'text-slate-900'">
               {{ hostel.name }}
             </h4>
-            <p v-if="hostel.description" class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+            <p v-if="hostel.description" class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
               {{ hostel.description }}
             </p>
-            <div class="text-[10px] font-mono text-slate-400">
+            <div class="text-xs font-mono text-slate-400">
               ID: <code class="text-sky-400 font-bold">{{ hostel.id }}</code>
             </div>
           </div>
@@ -193,7 +193,7 @@ onMounted(() => {
           <div class="pt-3 mt-3 border-t flex items-center justify-between" :class="darkMode ? 'border-white/10' : 'border-slate-200/60'">
             <button
               @click="toggleHostelActive(hostel)"
-              class="text-[11px] font-mono font-bold transition hover:underline cursor-pointer"
+              class="text-xs font-mono font-bold transition hover:underline cursor-pointer"
               :class="hostel.is_active ? 'text-amber-400 hover:text-amber-300' : 'text-emerald-400 hover:text-emerald-300'"
             >
               {{ hostel.is_active ? 'Deactivate' : 'Activate' }}
@@ -216,10 +216,10 @@ onMounted(() => {
             <Server class="w-5 h-5" />
           </div>
           <div>
-            <h3 class="text-sm font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
-              LOCAL_HOSTEL_EDGE_GATEWAYS
+            <h3 class="text-sm font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
+              Hostel edge gateways
             </h3>
-            <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+            <p class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
               Hostel LAN daemon bridges. Edge nodes poll smart plugs over local LAN and push state events to cloud.
             </p>
           </div>
@@ -253,7 +253,7 @@ onMounted(() => {
                 Hostel: {{ edge.hostel_id }}
               </span>
             </div>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            <span class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
               Online
             </span>
           </div>
@@ -282,7 +282,7 @@ onMounted(() => {
       >
         <WifiOff class="w-8 h-8 mx-auto text-amber-500/80" />
         <h4 class="text-xs font-mono font-bold text-slate-300">No Edge Nodes Currently Connected</h4>
-        <p class="text-[11px] font-mono max-w-md mx-auto leading-relaxed">
+        <p class="text-xs font-mono max-w-md mx-auto leading-relaxed">
           The cloud is serving cached and database appliance records. Start the local edge daemon on the hostel raspberry pi or gateway:
           <br />
           <code class="text-sky-400 bg-black/30 px-2 py-0.5 rounded mt-1 inline-block">python -m app.edge_daemon</code>
@@ -293,7 +293,7 @@ onMounted(() => {
     <!-- Add Hostel Modal -->
     <div
       v-if="showAddHostelModal"
-      class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+      v-dialog="{ close: () => (showAddHostelModal = false), label: 'Add hostel' }" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
     >
       <div
         class="w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-4"
@@ -304,7 +304,7 @@ onMounted(() => {
             <Building2 class="w-4 h-4 text-sky-500" />
             <h3 class="text-sm font-mono font-bold">Add New Hostel Hall</h3>
           </div>
-          <button @click="showAddHostelModal = false" class="text-slate-400 hover:text-white cursor-pointer">
+          <button aria-label="Close" @click="showAddHostelModal = false" class="text-slate-400 hover:text-white cursor-pointer">
             <X class="w-4 h-4" />
           </button>
         </div>
@@ -315,8 +315,8 @@ onMounted(() => {
 
         <form @submit.prevent="handleCreateHostel" class="space-y-3 font-mono text-xs">
           <div>
-            <label class="block font-bold text-[11px] mb-1 text-slate-400">Hostel Full Name</label>
-            <input
+            <label class="block font-bold text-xs mb-1 text-slate-400" for="hostelmanagementsection-f1">Hostel Full Name</label>
+            <input id="hostelmanagementsection-f1"
               v-model="newHostel.name"
               type="text"
               required
@@ -327,8 +327,8 @@ onMounted(() => {
           </div>
 
           <div>
-            <label class="block font-bold text-[11px] mb-1 text-slate-400">Hostel Code / Identifier</label>
-            <input
+            <label class="block font-bold text-xs mb-1 text-slate-400" for="hostelmanagementsection-f2">Hostel Code / Identifier</label>
+            <input id="hostelmanagementsection-f2"
               v-model="newHostel.code"
               type="text"
               required
@@ -339,8 +339,8 @@ onMounted(() => {
           </div>
 
           <div>
-            <label class="block font-bold text-[11px] mb-1 text-slate-400">Description (Optional)</label>
-            <input
+            <label class="block font-bold text-xs mb-1 text-slate-400" for="hostelmanagementsection-f3">Description (Optional)</label>
+            <input id="hostelmanagementsection-f3"
               v-model="newHostel.description"
               type="text"
               placeholder="e.g. Senior Residence Wing"

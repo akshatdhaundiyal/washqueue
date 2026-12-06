@@ -5,18 +5,10 @@ from typing import Dict, Optional
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-try:
-    from app.database import async_session
-    from app.models import SmartPlug, Machine, TelemetryReading, Booking, HourlyTelemetryAggregate
-    from app.smart_plug_providers.registry import get_provider
-    from app.websocket_manager import ws_manager
-    from app.cloud_sync_service import CloudSyncService
-except ImportError:
-    from .database import async_session
-    from .models import SmartPlug, Machine, TelemetryReading, Booking, HourlyTelemetryAggregate
-    from .smart_plug_providers.registry import get_provider
-    from .websocket_manager import ws_manager
-    from .cloud_sync_service import CloudSyncService
+from app.database import async_session
+from app.models import SmartPlug, Machine, TelemetryReading, Booking, HourlyTelemetryAggregate
+from app.smart_plug_providers.registry import get_provider
+from app.websocket_manager import ws_manager
 
 logger = logging.getLogger("washqueue-telemetry-service")
 logger.setLevel(logging.INFO)
@@ -145,12 +137,6 @@ async def process_plug_telemetry(db: AsyncSession, plug: SmartPlug):
                             "status": "offline",
                             "power_w": 0.0
                         }))
-                        asyncio.create_task(CloudSyncService.queue_event("machine_status_change", {
-                            "machine_id": str(machine.id),
-                            "machine_name": machine.name,
-                            "status": "offline",
-                            "power_w": 0.0
-                        }))
                 elif reading.power_w is not None:
                     power = reading.power_w
                     running_threshold = plug.power_threshold_running or 10.0
@@ -167,12 +153,6 @@ async def process_plug_telemetry(db: AsyncSession, plug: SmartPlug):
                             "status": "available",
                             "power_w": power
                         }))
-                        asyncio.create_task(CloudSyncService.queue_event("machine_status_change", {
-                            "machine_id": str(machine.id),
-                            "machine_name": machine.name,
-                            "status": "available",
-                            "power_w": power
-                        }))
 
                     # High power draw detected: Machine is actively running
                     if power >= running_threshold:
@@ -181,15 +161,9 @@ async def process_plug_telemetry(db: AsyncSession, plug: SmartPlug):
                             logger.info(f"⚡ Power spike ({power}W >= {running_threshold}W) on {machine.name}. Setting status to 'in_use'.")
                             machine.status = "in_use"
                             
-                            # Trigger local WebSocket broadcast & Cloud Sync
+                            # Trigger local WebSocket broadcast
                             asyncio.create_task(ws_manager.broadcast({
                                 "type": "machine_status_change",
-                                "machine_id": str(machine.id),
-                                "machine_name": machine.name,
-                                "status": "in_use",
-                                "power_w": power
-                            }))
-                            asyncio.create_task(CloudSyncService.queue_event("machine_status_change", {
                                 "machine_id": str(machine.id),
                                 "machine_name": machine.name,
                                 "status": "in_use",
@@ -211,12 +185,6 @@ async def process_plug_telemetry(db: AsyncSession, plug: SmartPlug):
 
                                     asyncio.create_task(ws_manager.broadcast({
                                         "type": "machine_status_change",
-                                        "machine_id": str(machine.id),
-                                        "machine_name": machine.name,
-                                        "status": "idle_full",
-                                        "power_w": power
-                                    }))
-                                    asyncio.create_task(CloudSyncService.queue_event("machine_status_change", {
                                         "machine_id": str(machine.id),
                                         "machine_name": machine.name,
                                         "status": "idle_full",

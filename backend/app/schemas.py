@@ -131,6 +131,9 @@ class QueueJoinRequest(BaseModel):
 class PinVerifyRequest(BaseModel):
     pin: str
 
+class ResetPasswordRequest(BaseModel):
+    new_password: str
+
 class StudentRegisterRequest(BaseModel):
     name: str
     room_number: str
@@ -180,6 +183,7 @@ class UserResponse(BaseModel):
     college: Optional[str] = None
     hostel: Optional[str] = None
     created_at: datetime
+    token: Optional[str] = None  # session token, only set by login/register
     model_config = ConfigDict(from_attributes=True)
 
 # Smart Plug DTOs
@@ -274,10 +278,12 @@ class AdminBookingResponse(BookingResponse):
     user_name: str
     user_email: Optional[str] = None
     room_number: Optional[str] = None
+    room_number: Optional[str] = None
 
 class AdminQueueResponse(QueueResponse):
     user_name: str
     user_email: Optional[str] = None
+    room_number: Optional[str] = None
     room_number: Optional[str] = None
 
 class AdminMachineDetailResponse(BaseModel):

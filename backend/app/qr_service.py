@@ -6,10 +6,7 @@ import socket
 import logging
 from typing import Dict, Any, Optional
 
-try:
-    from app.config import settings
-except ImportError:
-    from .config import settings
+from app.config import settings
 
 logger = logging.getLogger("washqueue-qr")
 

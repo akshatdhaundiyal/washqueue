@@ -32,7 +32,7 @@ const emit = defineEmits(['navigate-filter', 'view-appliances'])
       </h3>
       <button
         @click="emit('view-appliances')"
-        class="text-xs font-bold text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 hover:underline flex items-center gap-1"
+        class="text-xs font-bold text-sky-700 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 hover:underline flex items-center gap-1"
       >
         <span>View Appliances</span>
         <ChevronRight class="w-3 h-3" />
@@ -48,16 +48,16 @@ const emit = defineEmits(['navigate-filter', 'view-appliances'])
           darkMode ? 'bg-[#151921] border-slate-800' : 'bg-white border-slate-200/80 shadow-xs'
         ]"
       >
-        <div class="w-9 h-9 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3 font-bold">
+        <div class="w-9 h-9 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mb-3 font-bold">
           <Check class="w-4 h-4" />
         </div>
         <div class="flex items-baseline gap-1.5">
           <span class="text-3xl font-black font-mono text-slate-900 dark:text-white tracking-tight tabular-nums">
             {{ freeMachinesCount }}
           </span>
-          <span class="text-sm font-bold text-slate-500 dark:text-slate-400">Units</span>
+          <span class="text-sm font-bold text-slate-600 dark:text-slate-400">Units</span>
         </div>
-        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1 block">
+        <span class="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1 block">
           Available (OFF & Free)
         </span>
       </div>
@@ -69,16 +69,16 @@ const emit = defineEmits(['navigate-filter', 'view-appliances'])
           darkMode ? 'bg-[#151921] border-slate-800' : 'bg-white border-slate-200/80 shadow-xs'
         ]"
       >
-        <div class="w-9 h-9 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center mb-3 font-bold">
+        <div class="w-9 h-9 rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-400 flex items-center justify-center mb-3 font-bold">
           <Waves class="w-4 h-4" />
         </div>
         <div class="flex items-baseline gap-1.5">
           <span class="text-3xl font-black font-mono text-slate-900 dark:text-white tracking-tight tabular-nums">
             {{ runningMachinesCount }}
           </span>
-          <span class="text-sm font-bold text-slate-500 dark:text-slate-400">Units</span>
+          <span class="text-sm font-bold text-slate-600 dark:text-slate-400">Units</span>
         </div>
-        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1 block">
+        <span class="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1 block">
           Currently Running
         </span>
       </div>
@@ -94,7 +94,7 @@ const emit = defineEmits(['navigate-filter', 'view-appliances'])
       ]"
     >
       <div class="flex items-center justify-between mb-1">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
           <MessageSquare class="w-3.5 h-3.5" />
           <span>Uncollected Laundry</span>
         </span>
@@ -117,7 +117,7 @@ const emit = defineEmits(['navigate-filter', 'view-appliances'])
       ]"
     >
       <div class="flex items-center justify-between mb-1">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
           <Activity class="w-3.5 h-3.5 text-amber-500" />
           <span>Rush Status</span>
         </span>
@@ -126,7 +126,7 @@ const emit = defineEmits(['navigate-filter', 'view-appliances'])
       <div class="text-sm font-bold text-slate-900 dark:text-white">
         Normal Traffic Right Now
       </div>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+      <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
         Peak hostel crowd expected between 6 PM — 9 PM tonight.
       </p>
     </div>

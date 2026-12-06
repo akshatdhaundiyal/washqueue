@@ -151,10 +151,10 @@ onUnmounted(() => {
           <QrCode class="w-5 h-5" />
         </div>
         <div>
-          <h3 class="text-sm font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
-            RESIDENT_ONBOARDING_QR_STATION
+          <h3 class="text-sm font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
+            Resident sign-up QR code
           </h3>
-          <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+          <p class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
             Hostel reception desk kiosk display. Live rotating 1-minute cryptographic QR tokens.
           </p>
         </div>
@@ -183,13 +183,13 @@ onUnmounted(() => {
             Require Physical Desk QR for Registration
           </span>
           <span
-            class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
+            class="px-2 py-0.5 rounded-full text-xs font-mono font-bold"
             :class="requireQrOnboarding ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30' : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'"
           >
             {{ requireQrOnboarding ? 'Enforced (QR Required)' : 'Open (Hostel Dropdown)' }}
           </span>
         </div>
-        <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+        <p class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
           When OFF (default), residents can sign up directly by selecting their hostel. When ON, students must scan the physical desk QR to register.
         </p>
       </div>
@@ -210,11 +210,11 @@ onUnmounted(() => {
       <div class="lg:col-span-7 space-y-4 p-5 rounded-2xl border" :class="darkMode ? 'bg-[#0a0e17] border-white/10' : 'bg-slate-50 border-slate-200/80'">
         <!-- Custom Base URL Config -->
         <div>
-          <label class="text-[11px] font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">
+          <label class="text-xs font-mono font-bold block mb-1.5" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="deskqrkiosksection-f1">
             Station Kiosk Base URL (Host / LAN IP)
           </label>
           <div class="flex items-center gap-2">
-            <input
+            <input id="deskqrkiosksection-f1"
               v-model="customBaseUrl"
               @change="fetchOnboardingQr"
               type="text"
@@ -230,7 +230,7 @@ onUnmounted(() => {
               Update
             </button>
           </div>
-          <p class="text-[10px] font-mono text-slate-400 dark:text-slate-500 mt-1">
+          <p class="text-xs font-mono text-slate-600 dark:text-slate-400 mt-1">
             Ensure this URL is reachable from student smartphones connected to campus Wi-Fi or mobile data.
           </p>
         </div>
@@ -247,7 +247,7 @@ onUnmounted(() => {
               :style="{ width: `${(qrSecondsRemaining / 60) * 100}%` }"
             />
           </div>
-          <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 dark:text-slate-500">
+          <div class="flex items-center justify-between text-xs font-mono text-slate-600 dark:text-slate-400">
             <span>Rotation: 60 Seconds</span>
             <span>Student Grace Window: 5 Minutes</span>
           </div>
@@ -291,7 +291,7 @@ onUnmounted(() => {
         <p class="text-xs font-mono font-bold text-slate-800 dark:text-slate-200 mt-3">
           {{ hostelName }}
         </p>
-        <p class="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+        <p class="text-xs font-mono text-slate-600 dark:text-slate-400 mt-0.5">
           Auto-rotates in <strong class="text-amber-500 font-bold">{{ qrSecondsRemaining }}s</strong>
         </p>
       </div>

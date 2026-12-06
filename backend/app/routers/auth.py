@@ -1,28 +1,19 @@
 import datetime
 import hashlib
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, delete
 
-try:
-    from app.database import get_db
-    from app.models import User, Queue, Hostel, SystemSetting, Institution, College
-    from app.schemas import (
-        StudentRegisterRequest, StudentLoginRequest, UserResponse, HostelResponse,
-        CampusDirectoryResponse, CampusInstitutionItem, CampusCollegeItem, CampusHostelItem
-    )
-    from app.config import settings
-    from app.security import hash_credential, verify_credential
-except ImportError:
-    from ..database import get_db
-    from ..models import User, Queue, Hostel, SystemSetting, Institution, College
-    from ..schemas import (
-        StudentRegisterRequest, StudentLoginRequest, UserResponse, HostelResponse,
-        CampusDirectoryResponse, CampusInstitutionItem, CampusCollegeItem, CampusHostelItem
-    )
-    from ..config import settings
-    from ..security import hash_credential, verify_credential
+from app.database import get_db
+from app.models import User, Queue, Hostel, SystemSetting, Institution, College
+from app.schemas import (
+    StudentRegisterRequest, StudentLoginRequest, UserResponse, HostelResponse,
+    CampusDirectoryResponse, CampusInstitutionItem, CampusCollegeItem, CampusHostelItem
+)
+from app.config import settings
+from app.security import hash_credential, verify_credential, create_user_token, is_rate_limited, record_failure
+from app.middleware.auth import current_user_id
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -43,6 +34,24 @@ def check_user_password(password: str, stored_hash: str) -> bool:
     legacy = hashlib.sha256((password + "washqueue_salt_2026").encode("utf-8")).hexdigest()
     import hmac
     return hmac.compare_digest(legacy, stored_hash)
+
+def with_token(user: User) -> UserResponse:
+    resp = UserResponse.model_validate(user)
+    resp.token = create_user_token(user.id)
+    return resp
+
+def ensure_can_sign_in(user: User, room: str) -> None:
+    """Only approved residents may sign in; say why otherwise."""
+    if user.status == "pending":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Your registration for Room {room} is waiting for approval from the hostel desk. You can sign in once it is approved."
+        )
+    if user.status == "rejected":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Your registration for Room {room} was not approved. Please visit the hostel desk."
+        )
 
 @router.get("/campus-directory", response_model=CampusDirectoryResponse)
 async def get_campus_directory(db: AsyncSession = Depends(get_db)):
@@ -163,10 +172,7 @@ async def register_student(req: StudentRegisterRequest, db: AsyncSession = Depen
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Physical desk QR code verification is required by hostel administration."
             )
-        try:
-            from app.qr_service import verify_registration_token
-        except ImportError:
-            from ..qr_service import verify_registration_token
+        from app.qr_service import verify_registration_token
 
         token_check = verify_registration_token(req.registration_token, max_age_seconds=360)
         if not token_check["valid"]:
@@ -191,7 +197,7 @@ async def register_student(req: StudentRegisterRequest, db: AsyncSession = Depen
 
     hashed = make_password_hash(req.password)
 
-    # Check if this exact student (same name + room + hostel) already exists to update credentials
+    # An existing account must never be taken over by re-registering; sign in instead.
     existing_user_query = await db.execute(
         select(User).where(
             User.room_number == clean_room,
@@ -199,23 +205,11 @@ async def register_student(req: StudentRegisterRequest, db: AsyncSession = Depen
             User.hostel == assigned_hostel
         )
     )
-    existing_user = existing_user_query.scalar_one_or_none()
-
-    if existing_user:
-        existing_user.hashed_password = hashed
-        existing_user.status = "approved"
-        if req.phone:
-            existing_user.phone = req.phone.strip()
-        if req.email:
-            existing_user.email = req.email.strip()
-        if req.university:
-            existing_user.university = req.university.strip()
-        if req.college:
-            existing_user.college = req.college.strip()
-        existing_user.hostel = assigned_hostel
-        await db.commit()
-        await db.refresh(existing_user)
-        return UserResponse.model_validate(existing_user)
+    if existing_user_query.scalars().first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This resident is already registered. Please sign in, or ask the hostel desk to reset your account."
+        )
 
     # Resolve institution & college defaults dynamically from DB if omitted
     inst_name = req.university.strip() if req.university else None
@@ -252,15 +246,18 @@ async def register_student(req: StudentRegisterRequest, db: AsyncSession = Depen
     db.add(new_user)
     await db.commit()
     await db.refresh(new_user)
-    return UserResponse.model_validate(new_user)
+    return with_token(new_user)
 
 @router.post("/login", response_model=UserResponse)
-async def login_student(req: StudentLoginRequest, db: AsyncSession = Depends(get_db)):
+async def login_student(req: StudentLoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
     """
     Authenticates a resident student by Hostel, Room Number, Password, and optional Name.
     Prevents cross-hostel room number collision.
     """
     clean_room = req.room_number.strip().upper()
+    rl_key = f"login:{request.client.host if request.client else 'unknown'}:{clean_room}"
+    if is_rate_limited(rl_key):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many failed attempts. Try again later.")
 
     # Resolve target hostel filter
     target_hostel_names = []
@@ -286,18 +283,15 @@ async def login_student(req: StudentLoginRequest, db: AsyncSession = Depends(get
         user_query = await db.execute(stmt)
         user = user_query.scalar_one_or_none()
         if not user or not check_user_password(req.password, user.hashed_password):
+            record_failure(rl_key)
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail=f"Invalid credentials for {req.name.strip()} in Room {clean_room}."
             )
 
-        if user.status == "rejected":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Your account for Room {clean_room} has been suspended. Please visit the hostel desk."
-            )
+        ensure_can_sign_in(user, clean_room)
 
-        return UserResponse.model_validate(user)
+        return with_token(user)
 
     # 2. Otherwise query residents registered to this room (+ hostel filter)
     stmt = select(User).where(User.room_number == clean_room)
@@ -317,6 +311,7 @@ async def login_student(req: StudentLoginRequest, db: AsyncSession = Depends(get
     matching_users = [u for u in room_residents if check_user_password(req.password, u.hashed_password)]
 
     if not matching_users:
+        record_failure(rl_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=f"Incorrect password for Room {clean_room}."
@@ -329,19 +324,17 @@ async def login_student(req: StudentLoginRequest, db: AsyncSession = Depends(get
         )
 
     matched_user = matching_users[0]
-    if matched_user.status == "rejected":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Your account for Room {clean_room} has been suspended. Please visit the hostel desk."
-        )
+    ensure_can_sign_in(matched_user, clean_room)
 
-    return UserResponse.model_validate(matched_user)
+    return with_token(matched_user)
 
 @router.delete("/profile/{id}")
-async def delete_student_profile(id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+async def delete_student_profile(id: uuid.UUID, db: AsyncSession = Depends(get_db), uid: str = Depends(current_user_id)):
     """
     Deletes the resident student profile and clears any active waitlist/queue entries.
     """
+    if uid != str(id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only delete your own profile.")
     user_query = await db.execute(select(User).where(User.id == id))
     user = user_query.scalar_one_or_none()
     if not user:

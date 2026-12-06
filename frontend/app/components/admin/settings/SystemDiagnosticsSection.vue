@@ -28,7 +28,7 @@ const emit = defineEmits(['lock-session'])
           {{ isWsConnected ? 'Active (<10ms Push)' : 'Disconnected (Using 1s Poll)' }}
         </span>
       </div>
-      <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+      <p class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
         Persistent socket broadcasts state changes directly to browsers with zero request lag.
       </p>
     </div>
@@ -42,7 +42,7 @@ const emit = defineEmits(['lock-session'])
           Supabase Sync Ready
         </span>
       </div>
-      <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+      <p class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
         Offline buffer replays state changes automatically if hostel Wi-Fi connection drops.
       </p>
     </div>
@@ -52,7 +52,7 @@ const emit = defineEmits(['lock-session'])
       <div>
         <span class="text-xs font-mono font-bold uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Operator Session</span>
         <span class="font-mono font-bold text-sm text-emerald-500 block">Authenticated</span>
-        <p class="text-[11px] font-mono mt-1" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+        <p class="text-xs font-mono mt-1" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
           PIN is stored in temporary session storage. Click below to lock this terminal immediately.
         </p>
       </div>

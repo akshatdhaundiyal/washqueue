@@ -51,11 +51,11 @@ const emit = defineEmits([
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-3">
-          <h2 class="text-lg font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
-            IOT_TELEMETRY // LIVE_SMART_PLUG_STATISTICS
+          <h2 class="text-lg font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
+            Smart plugs
           </h2>
           <span 
-            class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border flex items-center gap-1.5"
+            class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold border flex items-center gap-1.5"
             :class="isAutoRefresh ? 'bg-emerald-500/20 text-emerald-500 border-emerald-500/40' : 'bg-zinc-800 text-zinc-400 border-zinc-700'"
           >
             <span class="w-1.5 h-1.5 rounded-full" :class="isAutoRefresh ? 'bg-emerald-500 animate-ping' : 'bg-zinc-500'"></span>
@@ -100,7 +100,7 @@ const emit = defineEmits([
               <h3 class="font-mono font-bold text-sm" :class="darkMode ? 'text-white' : 'text-slate-900'">
                 {{ plug.name || 'Wipro 16A Smart Plug' }}
               </h3>
-              <span class="text-[11px] font-mono block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+              <span class="text-xs font-mono block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
                 Node ID: {{ plug.device_id.slice(0, 12) }}...
               </span>
             </div>
@@ -108,7 +108,7 @@ const emit = defineEmits([
             <div class="flex items-center gap-1.5">
               <!-- Online Status Badge -->
               <span 
-                class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase border flex items-center gap-1"
+                class="px-2 py-0.5 rounded-full text-xs font-mono font-bold uppercase border flex items-center gap-1"
                 :class="plug.is_online ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30'"
               >
                 <span class="w-1.5 h-1.5 rounded-full" :class="plug.is_online ? 'bg-emerald-500' : 'bg-rose-500'"></span>
@@ -119,7 +119,7 @@ const emit = defineEmits([
               <button 
                 @click="emit('toggle-switch', plug.id, plug.latest_telemetry?.switch_on)"
                 :disabled="togglingSwitchId === plug.id"
-                class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold border transition active:scale-95"
+                class="px-2.5 py-1 rounded-full text-xs font-mono font-bold border transition active:scale-95"
                 :class="plug.latest_telemetry?.switch_on ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30' : 'bg-zinc-800 text-zinc-400 border-zinc-700 hover:bg-zinc-700'"
                 title="Click to toggle relay power on/off"
               >
@@ -134,9 +134,9 @@ const emit = defineEmits([
             :class="darkMode ? 'bg-[#0a0e17] border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-900 shadow-2xs'"
           >
             <div class="flex items-baseline justify-between mb-2">
-              <span class="text-[10px] font-mono uppercase" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Instantaneous Power</span>
+              <span class="text-xs font-mono uppercase" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Instantaneous Power</span>
               <span 
-                class="text-[10px] font-mono font-bold uppercase px-1.5 py-0.2 rounded"
+                class="text-xs font-mono font-bold uppercase px-1.5 py-0.2 rounded"
                 :class="{
                   'bg-emerald-500/20 text-emerald-500': (plug.latest_telemetry?.power_w || 0) >= (plug.power_threshold_running || 10),
                   'bg-amber-500/20 text-amber-500': (plug.latest_telemetry?.power_w || 0) > 0 && (plug.latest_telemetry?.power_w || 0) < (plug.power_threshold_running || 10),
@@ -160,15 +160,15 @@ const emit = defineEmits([
             <!-- Instantaneous Metrics Breakdown -->
             <div class="grid grid-cols-3 gap-2 pt-2 border-t text-center font-mono" :class="darkMode ? 'border-white/10' : 'border-slate-200'">
               <div class="p-1.5 rounded-lg" :class="darkMode ? 'bg-white/[0.02]' : 'bg-white border border-slate-200/80 shadow-2xs'">
-                <span class="text-[9px] uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Voltage</span>
+                <span class="text-xs uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Voltage</span>
                 <span class="text-xs font-bold text-sky-500">{{ plug.latest_telemetry?.voltage_v ?? 0 }} V</span>
               </div>
               <div class="p-1.5 rounded-lg" :class="darkMode ? 'bg-white/[0.02]' : 'bg-white border border-slate-200/80 shadow-2xs'">
-                <span class="text-[9px] uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Current</span>
+                <span class="text-xs uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Current</span>
                 <span class="text-xs font-bold text-amber-500">{{ plug.latest_telemetry?.current_ma ?? 0 }} mA</span>
               </div>
               <div class="p-1.5 rounded-lg" :class="darkMode ? 'bg-white/[0.02]' : 'bg-white border border-slate-200/80 shadow-2xs'">
-                <span class="text-[9px] uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Energy</span>
+                <span class="text-xs uppercase block" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Energy</span>
                 <span class="text-xs font-bold text-purple-500">{{ plug.latest_telemetry?.energy_kwh ?? 0 }} kWh</span>
               </div>
             </div>
@@ -190,7 +190,7 @@ const emit = defineEmits([
             </div>
             <div class="flex justify-between">
               <span :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Last Polled:</span>
-              <span class="text-[11px]" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+              <span class="text-xs" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
                 {{ formatTimeWithSeconds(plug.latest_telemetry?.recorded_at) }}
               </span>
             </div>
@@ -204,7 +204,7 @@ const emit = defineEmits([
               @click="emit('poll-instant', plug.id)"
               :disabled="pollingPlugId === plug.id"
               class="px-2.5 py-1.5 rounded-xl font-mono text-xs font-bold border transition flex items-center gap-1 active:scale-95"
-              :class="darkMode ? 'bg-[#0a0e17] border-white/15 text-[#10b981] hover:bg-white/5' : 'bg-slate-100 border-slate-200 text-emerald-600 hover:bg-slate-200'"
+              :class="darkMode ? 'bg-[#0a0e17] border-white/15 text-[#10b981] hover:bg-white/5' : 'bg-slate-100 border-slate-200 text-emerald-700 hover:bg-slate-200'"
               title="Force an immediate telemetry reading"
             >
               <span>{{ pollingPlugId === plug.id ? '...' : '⚡ Poll' }}</span>
@@ -214,7 +214,7 @@ const emit = defineEmits([
             <button 
               @click="emit('open-graph', plug)"
               class="px-2.5 py-1.5 rounded-xl font-mono text-xs font-bold border transition flex items-center gap-1.5 active:scale-95"
-              :class="darkMode ? 'bg-sky-500/10 border-sky-500/30 text-sky-400 hover:bg-sky-500/20' : 'bg-sky-50 border-sky-200 text-sky-600 hover:bg-sky-100'"
+              :class="darkMode ? 'bg-sky-500/10 border-sky-500/30 text-sky-400 hover:bg-sky-500/20' : 'bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100'"
               title="View 4-hour historical power curve (local vs cloud)"
             >
               <Activity class="w-3.5 h-3.5" />
@@ -225,7 +225,7 @@ const emit = defineEmits([
             <button 
               @click="emit('open-tuner', plug)"
               class="px-2.5 py-1.5 rounded-xl font-mono text-xs font-bold border transition flex items-center gap-1.5 active:scale-95"
-              :class="darkMode ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25' : 'bg-emerald-50 border-emerald-200 text-emerald-600 hover:bg-emerald-100'"
+              :class="darkMode ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25' : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'"
               title="Visual graph & slider threshold calibration studio"
             >
               <Sliders class="w-3.5 h-3.5" />

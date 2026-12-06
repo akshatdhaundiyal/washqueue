@@ -44,7 +44,7 @@ This document outlines the milestones and key checkpoints for developing, valida
 - [x] Build local Wipro smart plug manager (register, edit, test LAN connection, delete) and live telemetry gauges.
 
 ## Milestone 8: Hybrid Edge-Cloud Sync & Native `uv` Project Setup
-- [x] Build event-driven `CloudSyncService` with an offline replay queue (`cloud_sync_queue`) in SQLite.
+- [ ] Cloud mirroring of state changes with an offline replay queue (previous in-memory stub removed; not implemented).
 - [x] Support remote status inspection and mobile WebPush notifications via Cloud DB.
 - [x] Migrate Python environment to native `uv` project management (`pyproject.toml`, `uv.lock`, `uv run`).
 - [x] Containerize backend with `Dockerfile` using multi-stage `uv sync`.

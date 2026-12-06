@@ -1,10 +1,6 @@
 from typing import Dict, Type
-try:
-    from app.smart_plug_providers.base import SmartPlugProvider
-    from app.smart_plug_providers.tuya_local import TuyaLocalProvider
-except ImportError:
-    from smart_plug_providers.base import SmartPlugProvider
-    from smart_plug_providers.tuya_local import TuyaLocalProvider
+from app.smart_plug_providers.base import SmartPlugProvider
+from app.smart_plug_providers.tuya_local import TuyaLocalProvider
 
 _PROVIDERS: Dict[str, Type[SmartPlugProvider]] = {}
 

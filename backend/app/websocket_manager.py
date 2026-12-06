@@ -13,8 +13,7 @@ class ConnectionManager:
         self.active_connections: List[WebSocket] = []
 
     async def connect(self, websocket: WebSocket):
-        await websocket.accept()
-        self.active_connections.append(websocket)
+        self.active_connections.append(websocket)  # caller has already accepted and authenticated it
         logger.info(f"WebSocket client connected. Total active connections: {len(self.active_connections)}")
 
     def disconnect(self, websocket: WebSocket):

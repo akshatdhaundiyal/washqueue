@@ -145,7 +145,7 @@ graph TD
 ### 3. Event-Driven Cloud Sync & Offline Replay
 1. Whenever a machine status changes or an owner is pinged, the Edge server queues a cloud sync event.
 2. If online, event is immediately synced to Cloud DB for remote phone access.
-3. If hostel internet goes down, event is buffered in `cloud_sync_queue`.
+3. Cloud mirroring is not implemented yet (the earlier in-memory stub was removed).
 4. When internet recovers, offline events are automatically replayed in background.
 
 ### 4. Institutional Branding & Reusable SVG Architecture
@@ -189,6 +189,8 @@ graph TD
    - Session termination is guarded by the **`Lock Admin Session`** control.
 
 ### 7. Zero-Cost Cloud-to-Local Booking & Hardware Relay Interlock Flow
+
+> **Production path (FastAPI + edge bridge, `RELAY_INTERLOCK=true`):** `claim` sends a `relay_command {on: true}` over the edge WebSocket and the edge agent energises the plug and starts the 15-minute grace window; if no power draw appears it cuts the relay and sends `grace_expired`, which makes the backend cancel the booking. `clear` sends `relay_command {on: false}`. The Supabase flow below is the alternative, polling-based path implemented in `edge_daemon.py`'s `supabase_sync_loop`; do not enable both.
 1. **Remote Claim via Cellular Data**:
    - Student taps "Claim Machine" on the Vercel-hosted frontend over 4G/5G mobile internet.
    - Frontend executes PostgreSQL RPC `claim_machine(machine_id, user_id)` on Supabase with pessimistic row locking (`FOR UPDATE`).

@@ -351,7 +351,7 @@ const handleAdminPinSubmit = async (pin) => {
             @click="setTheme('light')"
             :class="[
               'p-1.5 rounded-full transition-all cursor-pointer',
-              !darkMode ? 'bg-white text-amber-500 shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-white'
+              !darkMode ? 'bg-white text-amber-700 shadow-xs' : 'text-slate-600 hover:text-slate-700 dark:hover:text-white'
             ]"
             title="Light Mode"
           >
@@ -361,7 +361,7 @@ const handleAdminPinSubmit = async (pin) => {
             @click="setTheme('dark')"
             :class="[
               'p-1.5 rounded-full transition-all cursor-pointer',
-              darkMode ? 'bg-slate-900 text-sky-400 shadow-xs' : 'text-slate-400 hover:text-slate-700'
+              darkMode ? 'bg-slate-900 text-sky-400 shadow-xs' : 'text-slate-600 hover:text-slate-700'
             ]"
             title="Dark Mode"
           >
@@ -387,12 +387,12 @@ const handleAdminPinSubmit = async (pin) => {
           <h2 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
             WashQueue Access
           </h2>
-          <div class="flex items-center justify-center gap-1.5 mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <div class="flex items-center justify-center gap-1.5 mt-1 text-xs font-semibold text-slate-600 dark:text-slate-400">
             <span class="font-bold text-slate-700 dark:text-slate-200">{{ institutionName }}</span>
             <span>•</span>
-            <span class="text-sky-600 dark:text-sky-400 font-bold">{{ hostelName }}</span>
+            <span class="text-sky-700 dark:text-sky-400 font-bold">{{ hostelName }}</span>
           </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">
+          <p class="text-xs text-slate-600 dark:text-slate-400 mt-2 font-medium">
             Choose your account type to continue:
           </p>
         </div>
@@ -409,8 +409,8 @@ const handleAdminPinSubmit = async (pin) => {
             :class="[
               'py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-2 cursor-pointer',
               loginRole === 'student'
-                ? 'bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-xs ring-1 ring-black/5 dark:ring-white/10'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-400 shadow-xs ring-1 ring-black/5 dark:ring-white/10'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             ]"
           >
             <User class="w-4 h-4" />
@@ -422,8 +422,8 @@ const handleAdminPinSubmit = async (pin) => {
             :class="[
               'py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-2 cursor-pointer',
               loginRole === 'admin'
-                ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-xs ring-1 ring-black/5 dark:ring-white/10'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-xs ring-1 ring-black/5 dark:ring-white/10'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             ]"
           >
             <Shield class="w-4 h-4" />
@@ -459,8 +459,8 @@ const handleAdminPinSubmit = async (pin) => {
               :class="[
                 'cursor-pointer transition-colors',
                 studentMode === 'login'
-                  ? 'text-sky-600 dark:text-sky-400 font-bold border-b-2 border-sky-600 pb-1 -mb-2.5'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'text-sky-700 dark:text-sky-400 font-bold border-b-2 border-sky-600 pb-1 -mb-2.5'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               ]"
             >
               Resident Sign In
@@ -470,8 +470,8 @@ const handleAdminPinSubmit = async (pin) => {
               :class="[
                 'cursor-pointer transition-colors',
                 studentMode === 'register'
-                  ? 'text-sky-600 dark:text-sky-400 font-bold border-b-2 border-sky-600 pb-1 -mb-2.5'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'text-sky-700 dark:text-sky-400 font-bold border-b-2 border-sky-600 pb-1 -mb-2.5'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               ]"
             >
               New Resident Sign Up
@@ -506,7 +506,7 @@ const handleAdminPinSubmit = async (pin) => {
           <div v-else-if="studentMode === 'register' && isVerifyingToken" class="text-center py-8">
             <RefreshCw class="w-8 h-8 text-sky-500 animate-spin mx-auto mb-3" />
             <h3 class="text-sm font-bold text-slate-900 dark:text-white">Verifying Desk QR Code...</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
               Validating hostel signature with security station...
             </p>
           </div>
@@ -555,17 +555,17 @@ const handleAdminPinSubmit = async (pin) => {
     <footer
       :class="[
         'w-full py-4 px-6 border-t text-center text-xs transition-colors',
-        darkMode ? 'border-slate-800/80 text-slate-500' : 'border-slate-200/80 text-slate-500'
+        darkMode ? 'border-slate-800/80 text-slate-400' : 'border-slate-200/80 text-slate-600'
       ]"
     >
       <div class="max-w-md mx-auto flex items-center justify-between">
         <span>WashQueue Smart Laundry System</span>
         <div class="flex items-center gap-3">
-          <NuxtLink to="/" class="font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:underline">
+          <NuxtLink to="/" class="font-medium text-slate-600 hover:text-slate-800 dark:hover:text-slate-200 hover:underline">
             Campus Home
           </NuxtLink>
-          <span class="text-slate-300 dark:text-slate-700">•</span>
-          <NuxtLink to="/resident" class="font-semibold text-sky-600 dark:text-sky-400 hover:underline">
+          <span class="text-slate-600 dark:text-slate-700">•</span>
+          <NuxtLink to="/resident" class="font-semibold text-sky-700 dark:text-sky-400 hover:underline">
             Laundry Hub →
           </NuxtLink>
         </div>

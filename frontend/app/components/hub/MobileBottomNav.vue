@@ -54,10 +54,10 @@ const emit = defineEmits(['update:activeTab'])
         <span
           v-if="freeMachinesCount > 0"
           :class="[
-            'text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded-full tabular-nums',
+            'text-xs font-mono font-extrabold px-1.5 py-0.5 rounded-full tabular-nums',
             activeTab === 'machines'
               ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900'
-              : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+              : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
           ]"
         >
           {{ freeMachinesCount }}

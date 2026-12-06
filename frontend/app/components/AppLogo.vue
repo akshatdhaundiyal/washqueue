@@ -113,7 +113,7 @@ const wqGradId = `wq-grad-${uid}`
         <text
           x="0"
           y="28"
-          font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Inter', sans-serif"
+          font-family="'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
           font-size="34"
           font-weight="800"
           :fill="isDarkEffective ? '#FFFFFF' : '#191D24'"
@@ -124,7 +124,7 @@ const wqGradId = `wq-grad-${uid}`
         <text
           x="86"
           y="28"
-          font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Inter', sans-serif"
+          font-family="'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
           font-size="34"
           font-weight="800"
           fill="#0284C7"
@@ -136,7 +136,7 @@ const wqGradId = `wq-grad-${uid}`
           v-if="showTagline"
           x="2"
           y="48"
-          font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Inter', sans-serif"
+          font-family="'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
           font-size="11"
           font-weight="700"
           fill="#94A3B8"

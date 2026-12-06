@@ -15,6 +15,7 @@ import {
   Check,
   Activity
 } from 'lucide-vue-next'
+import CommonConfirmDialog from '~/components/common/ConfirmDialog.vue'
 import AdminSidebar from '~/components/admin/AdminSidebar.vue'
 import AdminTopHeader from '~/components/admin/AdminTopHeader.vue'
 import AppBranding from '~/components/common/AppBranding.vue'
@@ -338,7 +339,7 @@ const { isConnected: isWsConnected } = useLocalWebSocket(apiBase, (event) => {
   } else if (event.type === 'nudge_alert') {
     addToast(event.admin_message || event.message || 'Resident sent laundry collection ping.', 'info')
   }
-})
+}, () => ({ admin_pin: inputPin.value }))
 
 // Fetch all Admin Data
 const fetchAdminData = async (silent = false) => {
@@ -450,8 +451,29 @@ const syncPlugsFromCloud = async () => {
   }
 }
 
-// Force-clear machine
-const forceClearMachine = async (machineId) => {
+// Confirmation dialog for destructive actions (replaces window.confirm)
+const confirmState = ref(null) // { title, message, confirmLabel, run }
+const askConfirm = (title, message, confirmLabel, run) => {
+  confirmState.value = { title, message, confirmLabel, run }
+}
+const runConfirmed = async () => {
+  const run = confirmState.value?.run
+  confirmState.value = null
+  if (run) await run()
+}
+
+// Force-clear machine (asks first: it ends someone's booking)
+const forceClearMachine = (machineId) => {
+  const target = adminMachines.value.find(m => m.id === machineId)
+  const who = target?.active_booking?.user_name
+  askConfirm(
+    `Force clear ${target?.name || 'this machine'}?`,
+    who ? `${who}${target.active_booking.room_number ? ' (Room ' + target.active_booking.room_number + ')' : ''} loses this booking and the machine becomes free.` : 'The machine becomes free.',
+    'Force clear',
+    () => doForceClear(machineId)
+  )
+}
+const doForceClear = async (machineId) => {
   const headers = { 'X-Admin-PIN': inputPin.value }
   try {
     await $fetch(`${apiBase}/api/admin/machines/${machineId}/force-clear`, {
@@ -507,8 +529,10 @@ const saveNewMachine = async () => {
 const handleDeleteMachine = async (machineId) => {
   const target = adminMachines.value.find(m => m.id === machineId)
   const name = target?.name || 'this machine'
-  if (!confirm(`Are you sure you want to remove "${name}" from the fleet?`)) return
+  askConfirm(`Remove ${name}?`, 'Its bookings and waitlist are deleted too. This cannot be undone.', 'Remove machine', () => doDeleteMachine(machineId, name))
+}
 
+const doDeleteMachine = async (machineId, name) => {
   const headers = { 'X-Admin-PIN': inputPin.value }
   try {
     await $fetch(`${apiBase}/api/machines/${machineId}`, {
@@ -601,8 +625,11 @@ const saveSmartPlug = async (formData) => {
   }
 }
 
-const deleteSmartPlug = async (plugId) => {
-  if (!confirm('Are you sure you want to delete this smart plug registration?')) return
+const deleteSmartPlug = (plugId) => {
+  askConfirm('Delete this smart plug?', 'The plug is unlinked from its machine and its telemetry history is deleted.', 'Delete plug', () => doDeleteSmartPlug(plugId))
+}
+
+const doDeleteSmartPlug = async (plugId) => {
   const headers = { 'X-Admin-PIN': inputPin.value }
   try {
     await $fetch(`${apiBase}/api/smart-plugs/${plugId}`, {
@@ -746,7 +773,7 @@ const exportQueryResults = () => {
               @click="setTheme('light')"
               :class="[
                 'p-1.5 rounded-full transition-all',
-                !darkMode ? 'bg-white text-amber-500 shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-white'
+                !darkMode ? 'bg-white text-amber-700 shadow-xs' : 'text-slate-600 hover:text-slate-700 dark:hover:text-white'
               ]"
               title="Light Mode"
             >
@@ -756,7 +783,7 @@ const exportQueryResults = () => {
               @click="setTheme('dark')"
               :class="[
                 'p-1.5 rounded-full transition-all',
-                darkMode ? 'bg-slate-900 text-sky-400 shadow-xs' : 'text-slate-400 hover:text-slate-700'
+                darkMode ? 'bg-slate-900 text-sky-400 shadow-xs' : 'text-slate-600 hover:text-slate-700'
               ]"
               title="Dark Mode"
             >
@@ -776,7 +803,7 @@ const exportQueryResults = () => {
         />
       </main>
 
-      <footer :class="['w-full py-4 text-center text-xs border-t transition-colors', darkMode ? 'border-slate-800 text-slate-500' : 'border-slate-200 text-slate-500']">
+      <footer :class="['w-full py-4 text-center text-xs border-t transition-colors', darkMode ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-500']">
         WashQueue Telemetry & IoT Control Hub • Block B
       </footer>
     </div>
@@ -791,7 +818,7 @@ const exportQueryResults = () => {
         :machines-count="adminMachines.length"
         :plugs-count="smartPlugs.length"
         :db-target="dbTarget"
-        :users-count="allUsers.length"
+        :users-count="allUsers.filter(u => u.status === 'pending').length"
         :dark-mode="darkMode"
         @update:current-admin-tab="currentAdminTab = $event"
         @set-theme="setTheme($event)"
@@ -817,6 +844,7 @@ const exportQueryResults = () => {
           <div class="max-w-7xl mx-auto space-y-6">
             <!-- Collapsible Quick Metrics Banner -->
             <AdminMetricsBanner
+              v-if="currentAdminTab === 'fleet' || currentAdminTab === 'iot'"
               :dark-mode="darkMode"
               :is-ws-connected="isWsConnected"
               :total-live-power="totalLivePower"
@@ -978,8 +1006,18 @@ const exportQueryResults = () => {
       @save="saveSmartPlug"
     />
 
+    <CommonConfirmDialog
+      :open="!!confirmState"
+      :title="confirmState?.title || ''"
+      :message="confirmState?.message || ''"
+      :confirm-label="confirmState?.confirmLabel || 'Confirm'"
+      danger
+      @confirm="runConfirmed"
+      @cancel="confirmState = null"
+    />
+
     <!-- ADD MACHINE MODAL -->
-    <div v-if="isAddMachineModalOpen" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+    <div v-if="isAddMachineModalOpen" v-dialog="{ close: () => (isAddMachineModalOpen = false), label: 'Add machine' }" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
       <div 
         class="rounded-[28px] p-6 max-w-sm w-full space-y-4 border shadow-2xl transition-all animate-fadeIn"
         :class="darkMode ? 'bg-[#121824] border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'"
@@ -989,14 +1027,14 @@ const exportQueryResults = () => {
           <button 
             @click="isAddMachineModalOpen = false" 
             class="font-mono transition p-1.5 rounded-lg"
-            :class="darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-700'"
+            :class="darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-700'"
           >✕</button>
         </div>
 
         <form @submit.prevent="saveNewMachine" class="space-y-4 font-mono text-xs">
           <div>
-            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">Machine Name</label>
-            <input 
+            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="admin-f1">Machine Name</label>
+            <input id="admin-f1" 
               v-model="newMachineName" 
               required 
               placeholder="e.g. Washer 2 or Dryer 1" 
@@ -1006,8 +1044,8 @@ const exportQueryResults = () => {
           </div>
 
           <div>
-            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'">Assigned Hostel Hall</label>
-            <select
+            <label class="block font-medium mb-1" :class="darkMode ? 'text-slate-300' : 'text-slate-700'" for="admin-f2">Assigned Hostel Hall</label>
+            <select id="admin-f2"
               v-model="newMachineHostelId"
               required
               class="w-full rounded-xl p-2.5 border focus:outline-none focus:border-emerald-500 cursor-pointer"

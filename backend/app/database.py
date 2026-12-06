@@ -1,10 +1,7 @@
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import declarative_base
 
-try:
-    from app.config import settings
-except ImportError:
-    from config import settings
+from app.config import settings
 
 # Create database engine
 engine = create_async_engine(settings.async_database_url, echo=False)
@@ -53,41 +50,12 @@ async def get_db():
             await session.close()
 
 async def init_db_schema():
-    """Initializes tables and migrates schema columns for SQLite."""
-    try:
-        import app.models
-    except ImportError:
-        pass
+    """Brings the database to the latest Alembic revision (creating tables on a fresh database)."""
+    import asyncio
+    from pathlib import Path
+    from alembic import command
+    from alembic.config import Config
 
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
-        def migrate_columns(sync_conn):
-            try:
-                cursor = sync_conn.connection.cursor()
-                cursor.execute("PRAGMA table_info(users)")
-                columns = [row[1] for row in cursor.fetchall()]
-                if columns:
-                    for col in ["university", "college", "hostel", "phone"]:
-                        if col not in columns:
-                            cursor.execute(f"ALTER TABLE users ADD COLUMN {col} VARCHAR")
-                    if "status" not in columns:
-                        cursor.execute("ALTER TABLE users ADD COLUMN status VARCHAR DEFAULT 'approved'")
-                        cursor.execute("UPDATE users SET status = 'approved' WHERE status IS NULL")
-                    if "approved_at" not in columns:
-                        cursor.execute("ALTER TABLE users ADD COLUMN approved_at TIMESTAMP")
-
-                cursor.execute("PRAGMA table_info(machines)")
-                m_columns = [row[1] for row in cursor.fetchall()]
-                if m_columns and "hostel_id" not in m_columns:
-                    cursor.execute("ALTER TABLE machines ADD COLUMN hostel_id VARCHAR")
-
-                cursor.execute("PRAGMA table_info(hostels)")
-                h_columns = [row[1] for row in cursor.fetchall()]
-                if h_columns and "college_id" not in h_columns:
-                    cursor.execute("ALTER TABLE hostels ADD COLUMN college_id VARCHAR")
-            except Exception:
-                pass
-
-        await conn.run_sync(migrate_columns)
-
+    cfg = Config(str(Path(__file__).resolve().parent.parent / "alembic.ini"))
+    # Alembic's async env runs its own event loop, so run it off this one
+    await asyncio.to_thread(command.upgrade, cfg, "head")

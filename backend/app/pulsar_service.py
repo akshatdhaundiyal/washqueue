@@ -8,21 +8,13 @@ import ssl
 import sys
 import threading
 import time
-from typing import Optional, Callable
+from typing import Any, Optional, Callable
 from Crypto.Cipher import AES
 
-try:
-    from app.database import async_session
-    from app.models import SmartPlug, Machine, TelemetryReading
-    from app.websocket_manager import ws_manager
-    from app.cloud_sync_service import CloudSyncService
-    import datetime
-except ImportError:
-    from database import async_session
-    from models import SmartPlug, Machine, TelemetryReading
-    from websocket_manager import ws_manager
-    from cloud_sync_service import CloudSyncService
-    import datetime
+from app.database import async_session
+from app.models import SmartPlug, Machine, TelemetryReading
+from app.websocket_manager import ws_manager
+import datetime
 
 logger = logging.getLogger("washqueue-pulsar")
 logger.setLevel(logging.INFO)
@@ -52,11 +44,7 @@ class TuyaPulsarService:
 
     def start(self, loop: Optional[asyncio.AbstractEventLoop] = None):
         """Starts the Pulsar listener thread."""
-        try:
-            from tuya_connector import TuyaOpenPulsar, TuyaCloudPulsarTopic
-        except ImportError:
-            logger.error("tuya-connector-python is not installed. Install via `uv add tuya-connector-python`.")
-            return
+        from tuya_connector import TuyaOpenPulsar, TuyaCloudPulsarTopic
 
         self._loop = loop or asyncio.get_event_loop()
         

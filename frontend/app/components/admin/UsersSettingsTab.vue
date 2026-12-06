@@ -43,8 +43,8 @@ const { hostelName } = useHostelBranding()
     <!-- Top Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <h2 class="text-lg font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
-          USER_DIRECTORY // SYSTEM_SETTINGS
+        <h2 class="text-lg font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
+          Residents and settings
         </h2>
         <p class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
           Hostel resident registry, physical desk QR station, branding, timezone diagnostics, and session security.
@@ -60,6 +60,23 @@ const { hostelName } = useHostelBranding()
         <span>Refresh User Directory</span>
       </button>
     </div>
+
+    <!-- 5. Pending Registration Requests -->
+    <PendingRegistrationsSection
+      :admin-pin="adminPin"
+      :dark-mode="darkMode"
+      :hostel-name="hostelName"
+      @refresh-needed="emit('refresh-users')"
+    />
+
+    <!-- 6. Registered Resident Accounts Directory Table -->
+    <ResidentDirectorySection
+      :admin-pin="adminPin"
+      :users="users"
+      :users-loading="usersLoading"
+      :dark-mode="darkMode"
+      @refresh-users="emit('refresh-users')"
+    />
 
     <!-- 1. Institution & Hostel Branding -->
     <InstitutionBrandingSection
@@ -85,22 +102,6 @@ const { hostelName } = useHostelBranding()
       :admin-pin="adminPin"
       :dark-mode="darkMode"
       :hostel-name="hostelName"
-    />
-
-    <!-- 5. Pending Registration Requests -->
-    <PendingRegistrationsSection
-      :admin-pin="adminPin"
-      :dark-mode="darkMode"
-      :hostel-name="hostelName"
-      @refresh-needed="emit('refresh-users')"
-    />
-
-    <!-- 6. Registered Resident Accounts Directory Table -->
-    <ResidentDirectorySection
-      :users="users"
-      :users-loading="usersLoading"
-      :dark-mode="darkMode"
-      @refresh-users="emit('refresh-users')"
     />
 
     <!-- 7. System & Network Diagnostics Grid -->

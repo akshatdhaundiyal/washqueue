@@ -1,4 +1,5 @@
 import os
+import secrets
 from pathlib import Path
 from pydantic_settings import BaseSettings
 from pydantic import Field
@@ -51,6 +52,27 @@ class Settings(BaseSettings):
     default_booking_duration_minutes: int = Field(
         default=45,
         alias="DEFAULT_BOOKING_DURATION_MINUTES"
+    )
+    # Signs resident session tokens and QR registration tokens. Set it in production,
+    # otherwise a random per-process key is used and everyone is logged out on restart.
+    secret_key: str = Field(
+        default_factory=lambda: secrets.token_hex(32),
+        alias="SECRET_KEY"
+    )
+    # Required (X-Setup-Token header) for first-run setup. If unset, setup is loopback-only.
+    setup_token: str | None = Field(
+        default=None,
+        alias="SETUP_TOKEN"
+    )
+    # When true, plug relays stay OFF until a booking energises them: claim/clear send relay
+    # commands to the hostel's edge agent, and claiming needs that agent to be connected.
+    relay_interlock: bool = Field(
+        default=False,
+        alias="RELAY_INTERLOCK"
+    )
+    cors_origins: str = Field(
+        default="http://localhost:3000,http://127.0.0.1:3000",
+        alias="CORS_ORIGINS"
     )
 
 

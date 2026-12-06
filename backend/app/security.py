@@ -1,18 +1,43 @@
 import hashlib
 import hmac
 import secrets
+import time
 from typing import Optional, Tuple
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-try:
-    from app.models import SystemSetting
-    from app.config import settings
-except ImportError:
-    from .models import SystemSetting
-    from .config import settings
+from app.models import SystemSetting
+from app.config import settings
 
 PBKDF2_ITERATIONS = 100_000
+
+TOKEN_TTL_SECONDS = 7 * 24 * 3600
+_FAIL_LIMIT, _FAIL_WINDOW = 10, 300
+_failures: dict = {}
+
+def is_rate_limited(key: str) -> bool:
+    """True if `key` (e.g. client IP) has too many recent failed credential checks."""
+    now = time.time()
+    recent = [t for t in _failures.get(key, []) if now - t < _FAIL_WINDOW]
+    _failures[key] = recent
+    return len(recent) >= _FAIL_LIMIT
+
+def record_failure(key: str) -> None:
+    _failures.setdefault(key, []).append(time.time())
+
+def create_user_token(user_id) -> str:
+    """Signed, expiring resident session token: '<user_id>.<expiry>.<sig>'."""
+    payload = f"{user_id}.{int(time.time()) + TOKEN_TTL_SECONDS}"
+    sig = hmac.new(f"session:{settings.secret_key}".encode(), payload.encode(), "sha256").hexdigest()
+    return f"{payload}.{sig}"
+
+def verify_user_token(token: str) -> Optional[str]:
+    """Returns the user id string if the token is valid and unexpired, else None."""
+    parts = (token or "").split(".")
+    if len(parts) != 3 or not parts[1].isdigit() or int(parts[1]) < time.time():
+        return None
+    expected = hmac.new(f"session:{settings.secret_key}".encode(), f"{parts[0]}.{parts[1]}".encode(), "sha256").hexdigest()
+    return parts[0] if hmac.compare_digest(parts[2], expected) else None
 
 def hash_credential(secret: str, salt: Optional[str] = None) -> Tuple[str, str]:
     """
@@ -50,7 +75,7 @@ async def verify_admin_pin(pin: str, db: AsyncSession) -> bool:
         return False
 
     # Check environment override if explicitly configured
-    if settings.admin_pin and pin.strip() == settings.admin_pin.strip():
+    if settings.admin_pin and hmac.compare_digest(pin.strip().encode(), settings.admin_pin.strip().encode()):
         return True
 
     # Check database system_settings

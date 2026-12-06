@@ -1,22 +1,20 @@
-# Use Node 20 slim image for development build
+# Production build; docker-compose.yml overrides the command with the dev server for development
 FROM node:20-slim
 
 WORKDIR /app
 
-# Copy package configurations
 COPY package*.json ./
+RUN npm ci
 
-# Install npm dependencies
-RUN npm install
-
-# Copy frontend source code
 COPY . .
 
-# Set default host and port configurations for dev server in Docker
+# API_BASE_URL is baked into the public runtime config at build time
+ARG API_BASE_URL=http://localhost:8000
+ENV API_BASE_URL=$API_BASE_URL
+RUN npm run build
+
 ENV HOST=0.0.0.0
 ENV PORT=3000
-
 EXPOSE 3000
 
-# Execute Nuxt dev server exposed to host network
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+CMD ["node", ".output/server/index.mjs"]

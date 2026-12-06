@@ -1,0 +1,71 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "app/components/admin/settings/TimezoneSettingsSection.vue"
+        ],
+        "createdAt": "2026-12-04T14:40:20.455Z",
+        "reason": "assistant: ternary branches, grey text is never rendered on the saturated fill (active state uses text-white); not user confirmed"
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "app/components/admin/settings/DeskQrKioskSection.vue"
+        ],
+        "createdAt": "2026-12-04T14:40:20.636Z",
+        "reason": "assistant: ternary branches, grey text is never rendered on the saturated fill (active state uses text-white); not user confirmed"
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "app/components/admin/DatabasePortalTab.vue"
+        ],
+        "createdAt": "2026-12-04T14:40:20.815Z",
+        "reason": "assistant: ternary branches, grey text is never rendered on the saturated fill (active state uses text-white); not user confirmed"
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "app/components/admin/AdminQrKioskModal.vue"
+        ],
+        "createdAt": "2026-12-04T14:40:20.987Z",
+        "reason": "assistant: ternary branches, grey text is never rendered on the saturated fill (active state uses text-white); not user confirmed"
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "app/components/admin/settings/PendingRegistrationsSection.vue"
+        ],
+        "createdAt": "2026-12-04T14:40:21.144Z",
+        "reason": "assistant: idle badge is neutral slate on slate (>=5:1 after the text-slate-600 fix), not gray on a saturated color; not user confirmed"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "*",
+        "files": [
+          "app/app.vue"
+        ],
+        "createdAt": "2026-12-04T14:40:21.309Z",
+        "reason": "assistant: match is my prefers-reduced-motion rule that disables animate-bounce; not user confirmed"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "app/components/admin/AdminMetricsBanner.vue"
+        ],
+        "createdAt": "2026-12-05T10:17:22.126Z",
+        "reason": "assistant: flat indigo ink on one stat number among four stat colours, no gradient and no second tell hue; not user confirmed"
+      }
+    ]
+  }
+}

@@ -1,4 +1,5 @@
 <script setup>
+import CommonConfirmDialog from '~/components/common/ConfirmDialog.vue'
 import { ref, computed } from 'vue'
 import {
   Search,
@@ -6,6 +7,10 @@ import {
 } from 'lucide-vue-next'
 
 const props = defineProps({
+  adminPin: {
+    type: String,
+    default: ''
+  },
   users: {
     type: Array,
     default: () => []
@@ -23,6 +28,42 @@ const props = defineProps({
 const emit = defineEmits(['refresh-users'])
 
 const userSearchQuery = ref('')
+
+const resetTarget = ref(null)
+const resetError = ref('')
+const resetDone = ref('')
+const resetBusy = ref(false)
+
+const resetPassword = (user) => {
+  resetError.value = ''
+  resetDone.value = ''
+  resetTarget.value = user
+}
+
+const confirmReset = async (newPassword) => {
+  const user = resetTarget.value
+  if (!user) return
+  if ((newPassword || '').length < 6) {
+    resetError.value = 'Use at least 6 characters.'
+    return
+  }
+  resetBusy.value = true
+  try {
+    const config = useRuntimeConfig()
+    const apiBase = config.public?.apiBaseUrl || 'http://localhost:8000'
+    await $fetch(`${apiBase}/api/admin/users/${user.id}/reset-password`, {
+      method: 'POST',
+      headers: { 'X-Admin-PIN': props.adminPin },
+      body: { new_password: newPassword }
+    })
+    resetDone.value = `Password reset for ${user.name}. Tell them the new password in person.`
+    resetTarget.value = null
+  } catch (err) {
+    resetError.value = err?.data?.detail || 'Could not reset the password. Try again.'
+  } finally {
+    resetBusy.value = false
+  }
+}
 
 const filteredUsers = computed(() => {
   if (!userSearchQuery.value.trim()) return props.users
@@ -52,12 +93,12 @@ const filteredUsers = computed(() => {
         <span class="text-sm font-mono font-bold" :class="darkMode ? 'text-white' : 'text-slate-900'">
           Registered Resident Accounts ({{ users.length }})
         </span>
-        <p class="text-[11px] font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Auto-synced from SQLite / PostgreSQL</p>
+        <p class="text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Auto-synced from SQLite / PostgreSQL</p>
       </div>
 
       <!-- Real-time Search Input -->
       <div class="relative w-full sm:w-80">
-        <Search class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" :class="darkMode ? 'text-slate-500' : 'text-slate-400'" />
+        <Search class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" :class="darkMode ? 'text-slate-400' : 'text-slate-600'" />
         <input
           v-model="userSearchQuery"
           type="text"
@@ -68,7 +109,7 @@ const filteredUsers = computed(() => {
         <button
           v-if="userSearchQuery"
           @click="userSearchQuery = ''"
-          class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+          class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-600 hover:text-slate-600 dark:hover:text-white cursor-pointer"
         >
           ✕
         </button>
@@ -83,7 +124,7 @@ const filteredUsers = computed(() => {
     <!-- Table -->
     <div class="overflow-x-auto rounded-2xl border" :class="darkMode ? 'border-white/10 bg-[#0a0e17]' : 'border-slate-200 bg-slate-50'">
       <table class="w-full text-left font-mono text-xs">
-        <thead class="uppercase text-[10px] border-b" :class="darkMode ? 'bg-[#121824] text-slate-400 border-white/10' : 'bg-slate-100 text-slate-600 border-slate-200'">
+        <thead class="uppercase text-xs border-b" :class="darkMode ? 'bg-[#121824] text-slate-400 border-white/10' : 'bg-slate-100 text-slate-600 border-slate-200'">
           <tr>
             <th class="px-4 py-3">Resident Name</th>
             <th class="px-4 py-3">Campus & Hostel</th>
@@ -91,6 +132,7 @@ const filteredUsers = computed(() => {
             <th class="px-4 py-3">Email Address</th>
             <th class="px-4 py-3">Status</th>
             <th class="px-4 py-3">System Role</th>
+            <th class="px-4 py-3">Password</th>
             <th class="px-4 py-3 text-right">User ID</th>
           </tr>
         </thead>
@@ -104,7 +146,7 @@ const filteredUsers = computed(() => {
                 <div class="font-bold text-xs" :class="darkMode ? 'text-slate-200' : 'text-slate-800'">
                   {{ user.hostel || '—' }}
                 </div>
-                <div class="text-[10px] text-slate-400 truncate max-w-[200px]" :title="user.university || '—'">
+                <div class="text-xs text-slate-400 truncate max-w-[200px]" :title="user.university || '—'">
                   {{ user.university || '—' }}
                 </div>
               </div>
@@ -114,7 +156,7 @@ const filteredUsers = computed(() => {
                 <span>{{ user.room_number ? `Room ${user.room_number}` : '—' }}</span>
                 <span 
                   v-if="users.filter(u => u.room_number && u.room_number === user.room_number).length > 1"
-                  class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30"
+                  class="text-xs font-mono px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30"
                   title="Double / Shared Room"
                 >
                   Shared
@@ -126,7 +168,7 @@ const filteredUsers = computed(() => {
             </td>
             <td class="px-4 py-3">
               <span 
-                class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border"
+                class="px-2 py-0.5 rounded-full text-xs font-bold uppercase border"
                 :class="user.status === 'pending' ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : (user.status === 'rejected' ? 'bg-rose-500/20 text-rose-400 border-rose-500/30' : 'bg-emerald-500/20 text-emerald-500 border-emerald-500/30')"
               >
                 {{ user.status || 'approved' }}
@@ -134,23 +176,47 @@ const filteredUsers = computed(() => {
             </td>
             <td class="px-4 py-3">
               <span 
-                class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border"
+                class="px-2 py-0.5 rounded-full text-xs font-bold uppercase border"
                 :class="user.role === 'admin' ? 'bg-purple-500/20 text-purple-400 border-purple-500/30' : 'bg-emerald-500/20 text-emerald-500 border-emerald-500/30'"
               >
                 {{ user.role || 'student' }}
               </span>
             </td>
-            <td class="px-4 py-3 text-right text-[10px] font-mono" :class="darkMode ? 'text-slate-500' : 'text-slate-400'">
+            <td class="px-4 py-3">
+              <button
+                v-if="user.role !== 'admin'"
+                @click="resetPassword(user)"
+                class="px-2 py-0.5 rounded-lg text-xs font-bold border cursor-pointer border-sky-500/30 text-sky-500 hover:bg-sky-500/10"
+              >
+                Reset
+              </button>
+            </td>
+            <td class="px-4 py-3 text-right text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-600'">
               {{ user.id.slice(0, 8) }}...
             </td>
           </tr>
           <tr v-if="filteredUsers.length === 0">
-            <td colspan="7" class="py-8 text-center text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+            <td colspan="8" class="py-8 text-center text-xs font-mono" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
               No residents matching search query "{{ userSearchQuery }}".
             </td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <p v-if="resetDone" role="status" class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{{ resetDone }}</p>
+
+    <CommonConfirmDialog
+      :open="!!resetTarget"
+      :title="resetTarget ? `Reset password for ${resetTarget.name}?` : ''"
+      message="They will need the new password to sign in."
+      confirm-label="Reset password"
+      input-label="New password (at least 6 characters)"
+      input-type="password"
+      :busy="resetBusy"
+      :error="resetError"
+      @confirm="confirmReset"
+      @cancel="resetTarget = null"
+    />
   </div>
 </template>
